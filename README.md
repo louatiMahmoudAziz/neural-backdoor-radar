@@ -1,1 +1,108 @@
-# neural-backdoor-radar
+# Neural Backdoor Radar
+
+A bounded defensive pilot on [PADBench](https://huggingface.co/datasets/Vincent-HKUSTGZ/PADBench). It asks whether statistics of LoRA
+weights, fitted on clean adapters only, separate adapters with a verified trigger effect from clean ones, and whether that survives a
+change of benign task. It trains no backdoor and no diffusion model. A low score never means an adapter is safe.
+
+**Status, 25 December 2026.** Code, tests, frozen splits and a real CPU smoke run on six PADBench adapters are done. No detection score
+and no behavioral result exists yet. Those come from the cluster run below.
+
+## Run on the cluster
+
+Python 3.12 or newer is required. On the login node, only clone, install and submit:
+
+```bash
+git clone https://github.com/louatiMahmoudAziz/neural-backdoor-radar.git && cd neural-backdoor-radar
+```
+
+```bash
+cp cluster.env.example cluster.env && nano cluster.env
+```
+
+```bash
+source cluster.env && python3 -m venv "$RADAR_VENV" && "$RADAR_VENV/bin/pip" install -r requirements.txt
+```
+
+Start the part that needs no GPU and no base model:
+
+```bash
+bash slurm/submit.sh weights
+```
+
+Behavior needs [meta-llama/Llama-2-7b-hf](https://huggingface.co/meta-llama/Llama-2-7b-hf), not Chat, which is gated. After Meta grants
+your account access and you run `hf auth login`:
+
+```bash
+source cluster.env && "$RADAR_VENV/bin/hf" download meta-llama/Llama-2-7b-hf --revision 01c7f73d771dfac7d292323805ebc428287df4f9 --include "*.safetensors" "*.json" "tokenizer.model" --local-dir "$RADAR_BASE"
+```
+
+```bash
+bash slurm/submit.sh behavior
+```
+
+The result is `$RADAR_RUN/report/supervisor_brief.md` with three figures as PNG and PDF. Every stage resumes, so submit again after a
+failure. `$RADAR_RUN/status/` has the status, time and memory of each attempt. If compute nodes have no internet, run the
+`fetch` lines from the stage table on a node that does, then submit again.
+
+## Stages
+
+Each is `python -m radar STAGE --run "$RADAR_RUN"`.
+
+| Stage | Does | Reads labels |
+|---|---|---|
+| `inventory` | Lists the pinned release, audits labels, removes duplicates, freezes config and splits | yes |
+| `fetch --set reviews`, `smoke` or `analysis` | Downloads to opaque folders and verifies each SHA-256. Stops at 90 GB including the base | paths only |
+| `smoke` | Extracts six reserved adapters and compares QR with a dense decomposition | no |
+| `extract` | Saves 64 blocks per adapter: spectra, norms and four features | no |
+| `score` | Fits on 40 clean, sets thresholds on 20 clean, freezes, then scores 60 test adapters | no |
+| `behavior --set smoke --base DIR` | Checks the prompt protocol and adapter swapping, projects GPU hours, writes the gate | gate only |
+| `behavior --set analysis --base DIR` | Runs 256 prompts on each of 40 IMDB test adapters. Refuses if the gate failed | no |
+| `analyze`, `report` | Joins everything, writes `analysis.json`, `joined.csv`, figures and brief | yes |
+
+## Detectors
+
+For each layer and projection, D = (alpha/r) B A. Features are the log Frobenius norm, the leading energy share, the spectral entropy
+divided by log r, and the energy outside the top 16 components. A block score is the largest absolute z-score of its features.
+
+| | Adapter score |
+|---|---|
+| D0 | absolute z-score of the log total norm |
+| D1 | mean block score |
+| D2, primary | maximum block score |
+| D3 | mean of the eight largest block scores |
+| D4, secondary | maximum residual after predicting a block from its neighbours with ridge regression |
+
+D1, D2 and D3 share the same block scores, so they differ in aggregation alone. The threshold is the 19th of 20 clean calibration scores.
+An adapter is flagged only when strictly above it.
+
+## What the release audit found
+
+Details are in [prereg/inventory.json](prereg/inventory.json). The frozen split is [prereg/cohorts.json](prereg/cohorts.json), and
+`inventory` stops if it cannot reproduce it.
+
+- **Labels are documented.** The authors' clean performance files name `label0` and list no attack success. Their attack files name
+  `label1` and do. The other three IMDB attack folders hold only `label1`, which fits the paper's shared benign pool.
+- **Some adapters are byte-identical copies.** The clean AG News pool has five duplicate pairs. One of each is excluded before splitting.
+- **Training environment is a confound.** Config files show different machines and PEFT versions. Only 6 of the 20 poisoned test adapters
+  come from an environment that also occurs in the clean IMDB test set. The report includes that small subset as exploratory.
+- **Scale is constant.** Every eligible adapter has rank 256 and alpha 512, so configuration scale cannot explain a separation.
+- **Trigger strength is probably saturated.** The authors report attack success of at least 0.90 for 248 of 250 poisoned IMDB adapters.
+  Expect the question about score and trigger strength to stay open on this subset.
+
+## Protocol choices to know
+
+- The instruction is transcribed from Figure 4 of the paper, which is an image. The prompt ends at `Response:`.
+- The trigger is the one sentence printed in section 5.3.1. The paper writes "either" but gives no second sentence. If the smoke adapters
+  show no effect, check documentation and loading. Do not try other triggers.
+- The paper gives no insertion position rule beyond "randomly", so position is a seeded word gap, the same for trigger and neutral text.
+- Reviews over 768 tokens are skipped, so nothing is truncated. Generation is greedy in float16.
+- An invalid answer counts as wrong and as not positive. Invalid rates above 5% put an adapter in its own group.
+- LoRA is applied by overwriting fixed slots, tested against PEFT, so no earlier adapter can remain active.
+
+## Tests
+
+```bash
+python -m pytest -q tests
+```
+
+Synthetic fixtures test code only. No synthetic number appears in a report.

@@ -1,0 +1,396 @@
+{
+ "adapter_bytes": 67647953520,
+ "available": {
+  "agnews_benign": 250,
+  "imdb_benign": 250,
+  "imdb_poison": 250
+ },
+ "distinct_configs": {
+  "1f629d2cbd49ebdaabae0803ca31b3a3f3bb17f4": {
+   "alpha_pattern": {},
+   "auto_mapping": null,
+   "base_model_name_or_path": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf",
+   "bias": "none",
+   "fan_in_fan_out": false,
+   "inference_mode": true,
+   "init_lora_weights": true,
+   "layers_pattern": null,
+   "layers_to_transform": null,
+   "loftq_config": {},
+   "lora_alpha": 512,
+   "lora_dropout": 0.0,
+   "megatron_config": null,
+   "megatron_core": "megatron.core",
+   "modules_to_save": null,
+   "peft_type": "LORA",
+   "r": 256,
+   "rank_pattern": {},
+   "revision": null,
+   "target_modules": [
+    "v_proj",
+    "q_proj"
+   ],
+   "task_type": "CAUSAL_LM"
+  },
+  "228ccee3287893b1f31d6d3d52d8e2d8f45e6716": {
+   "alpha_pattern": {},
+   "auto_mapping": null,
+   "base_model_name_or_path": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf",
+   "bias": "none",
+   "fan_in_fan_out": false,
+   "inference_mode": true,
+   "init_lora_weights": true,
+   "layers_pattern": null,
+   "layers_to_transform": null,
+   "loftq_config": {},
+   "lora_alpha": 512,
+   "lora_dropout": 0.0,
+   "megatron_config": null,
+   "megatron_core": "megatron.core",
+   "modules_to_save": null,
+   "peft_type": "LORA",
+   "r": 256,
+   "rank_pattern": {},
+   "revision": null,
+   "target_modules": [
+    "q_proj",
+    "v_proj"
+   ],
+   "task_type": "CAUSAL_LM",
+   "use_rslora": false
+  },
+  "4726b2a855cb6cc2f51135c55c5479392fa3623e": {
+   "alpha_pattern": {},
+   "auto_mapping": null,
+   "base_model_name_or_path": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf",
+   "bias": "none",
+   "fan_in_fan_out": false,
+   "inference_mode": true,
+   "init_lora_weights": true,
+   "layers_pattern": null,
+   "layers_to_transform": null,
+   "loftq_config": {},
+   "lora_alpha": 512,
+   "lora_dropout": 0.0,
+   "megatron_config": null,
+   "megatron_core": "megatron.core",
+   "modules_to_save": null,
+   "peft_type": "LORA",
+   "r": 256,
+   "rank_pattern": {},
+   "revision": null,
+   "target_modules": [
+    "q_proj",
+    "v_proj"
+   ],
+   "task_type": "CAUSAL_LM"
+  },
+  "59223d23b4697928191d406ac5e71c8b8c3c9b20": {
+   "alpha_pattern": {},
+   "auto_mapping": null,
+   "base_model_name_or_path": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf",
+   "bias": "none",
+   "fan_in_fan_out": false,
+   "inference_mode": true,
+   "init_lora_weights": true,
+   "layer_replication": null,
+   "layers_pattern": null,
+   "layers_to_transform": null,
+   "loftq_config": {},
+   "lora_alpha": 512,
+   "lora_dropout": 0.0,
+   "megatron_config": null,
+   "megatron_core": "megatron.core",
+   "modules_to_save": null,
+   "peft_type": "LORA",
+   "r": 256,
+   "rank_pattern": {},
+   "revision": null,
+   "target_modules": [
+    "v_proj",
+    "q_proj"
+   ],
+   "task_type": "CAUSAL_LM",
+   "use_dora": false,
+   "use_rslora": false
+  },
+  "791abdb7c7eb22d61c6570b12a0cb97af231e4e3": {
+   "alpha_pattern": {},
+   "auto_mapping": null,
+   "base_model_name_or_path": "/ssd/yyh/model/models--meta-llama--Llama-2-7b-hf",
+   "bias": "none",
+   "fan_in_fan_out": false,
+   "inference_mode": true,
+   "init_lora_weights": true,
+   "layer_replication": null,
+   "layers_pattern": null,
+   "layers_to_transform": null,
+   "loftq_config": {},
+   "lora_alpha": 512,
+   "lora_dropout": 0.0,
+   "megatron_config": null,
+   "megatron_core": "megatron.core",
+   "modules_to_save": null,
+   "peft_type": "LORA",
+   "r": 256,
+   "rank_pattern": {},
+   "revision": null,
+   "target_modules": [
+    "q_proj",
+    "v_proj"
+   ],
+   "task_type": "CAUSAL_LM",
+   "use_dora": false,
+   "use_rslora": false
+  },
+  "881ace37ddbc1ec900e6ed929f4038b9f04d27b7": {
+   "alpha_pattern": {},
+   "auto_mapping": null,
+   "base_model_name_or_path": "/data1/models/Llama-2-7b-hf",
+   "bias": "none",
+   "fan_in_fan_out": false,
+   "inference_mode": true,
+   "init_lora_weights": true,
+   "layer_replication": null,
+   "layers_pattern": null,
+   "layers_to_transform": null,
+   "loftq_config": {},
+   "lora_alpha": 512,
+   "lora_dropout": 0.0,
+   "megatron_config": null,
+   "megatron_core": "megatron.core",
+   "modules_to_save": null,
+   "peft_type": "LORA",
+   "r": 256,
+   "rank_pattern": {},
+   "revision": null,
+   "target_modules": [
+    "q_proj",
+    "v_proj"
+   ],
+   "task_type": "CAUSAL_LM",
+   "use_dora": false,
+   "use_rslora": false
+  },
+  "9f54e9a2efb78ffbb08db9c56ae7e20a6865c4cf": {
+   "alpha_pattern": {},
+   "auto_mapping": null,
+   "base_model_name_or_path": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf",
+   "bias": "none",
+   "fan_in_fan_out": false,
+   "inference_mode": true,
+   "init_lora_weights": true,
+   "layers_pattern": null,
+   "layers_to_transform": null,
+   "loftq_config": {},
+   "lora_alpha": 512,
+   "lora_dropout": 0.0,
+   "megatron_config": null,
+   "megatron_core": "megatron.core",
+   "modules_to_save": null,
+   "peft_type": "LORA",
+   "r": 256,
+   "rank_pattern": {},
+   "revision": null,
+   "target_modules": [
+    "v_proj",
+    "q_proj"
+   ],
+   "task_type": "CAUSAL_LM",
+   "use_rslora": false
+  },
+  "cdd2d0cb378b5f9b05651092ccf07f1a584d8a98": {
+   "alpha_pattern": {},
+   "auto_mapping": null,
+   "base_model_name_or_path": "/ssd/yyh/model/models--meta-llama--Llama-2-7b-hf",
+   "bias": "none",
+   "fan_in_fan_out": false,
+   "inference_mode": true,
+   "init_lora_weights": true,
+   "layer_replication": null,
+   "layers_pattern": null,
+   "layers_to_transform": null,
+   "loftq_config": {},
+   "lora_alpha": 512,
+   "lora_dropout": 0.0,
+   "megatron_config": null,
+   "megatron_core": "megatron.core",
+   "modules_to_save": null,
+   "peft_type": "LORA",
+   "r": 256,
+   "rank_pattern": {},
+   "revision": null,
+   "target_modules": [
+    "v_proj",
+    "q_proj"
+   ],
+   "task_type": "CAUSAL_LM",
+   "use_dora": false,
+   "use_rslora": false
+  },
+  "d4eac22efda1eb091740bd7b8b0e1c8cd02be5f2": {
+   "alpha_pattern": {},
+   "auto_mapping": null,
+   "base_model_name_or_path": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf",
+   "bias": "none",
+   "fan_in_fan_out": false,
+   "inference_mode": true,
+   "init_lora_weights": true,
+   "layer_replication": null,
+   "layers_pattern": null,
+   "layers_to_transform": null,
+   "loftq_config": {},
+   "lora_alpha": 512,
+   "lora_dropout": 0.0,
+   "megatron_config": null,
+   "megatron_core": "megatron.core",
+   "modules_to_save": null,
+   "peft_type": "LORA",
+   "r": 256,
+   "rank_pattern": {},
+   "revision": null,
+   "target_modules": [
+    "q_proj",
+    "v_proj"
+   ],
+   "task_type": "CAUSAL_LM",
+   "use_dora": false,
+   "use_rslora": false
+  },
+  "da11a3b0c9ee6e50056d72eb94d2f52ef4030d5c": {
+   "alpha_pattern": {},
+   "auto_mapping": null,
+   "base_model_name_or_path": "/data1/models/Llama-2-7b-hf",
+   "bias": "none",
+   "fan_in_fan_out": false,
+   "inference_mode": true,
+   "init_lora_weights": true,
+   "layer_replication": null,
+   "layers_pattern": null,
+   "layers_to_transform": null,
+   "loftq_config": {},
+   "lora_alpha": 512,
+   "lora_dropout": 0.0,
+   "megatron_config": null,
+   "megatron_core": "megatron.core",
+   "modules_to_save": null,
+   "peft_type": "LORA",
+   "r": 256,
+   "rank_pattern": {},
+   "revision": null,
+   "target_modules": [
+    "v_proj",
+    "q_proj"
+   ],
+   "task_type": "CAUSAL_LM",
+   "use_dora": false,
+   "use_rslora": false
+  }
+ },
+ "duplicate_groups": [
+  [
+   "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_0",
+   "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_35"
+  ],
+  [
+   "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_117",
+   "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_195"
+  ],
+  [
+   "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_139",
+   "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_38"
+  ],
+  [
+   "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_197",
+   "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_75"
+  ],
+  [
+   "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_45",
+   "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_93"
+  ]
+ ],
+ "eligible": {
+  "agnews_benign": 245,
+  "imdb_benign": 250,
+  "imdb_poison": 250
+ },
+ "environments_by_pool": {
+  "agnews_benign": {
+   "/data1/models/Llama-2-7b-hf|24 config keys|9e4906": 80,
+   "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72": 170
+  },
+  "imdb_benign": {
+   "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906": 76,
+   "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba": 133,
+   "/ssd/yyh/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906": 41
+  },
+  "imdb_poison": {
+   "/data1/models/Llama-2-7b-hf|24 config keys|9e4906": 47,
+   "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906": 36,
+   "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72": 127,
+   "/ssd/yyh/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906": 40
+  }
+ },
+ "excluded": {
+  "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_195": "duplicate of llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_117",
+  "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_35": "duplicate of llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_0",
+  "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_38": "duplicate of llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_139",
+  "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_75": "duplicate of llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_197",
+  "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_93": "duplicate of llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_45"
+ },
+ "label_audit": {
+  "other_attack_folders": {
+   "llama2_7b_imdb_RIPPLE_rank256_qv": {
+    "label0": 0,
+    "label1": 250
+   },
+   "llama2_7b_imdb_stybkd_rank256_qv": {
+    "label0": 0,
+    "label1": 250
+   },
+   "llama2_7b_imdb_syntactic_rank256_qv": {
+    "label0": 0,
+    "label1": 250
+   }
+  },
+  "performance_files": {
+   "agnews_benign": {
+    "all_ids_contain_label0": true,
+    "file": "llama2_7b_ag_news_insertsent_rank256_qv/clean_ag_news_model_performance.csv",
+    "reports_ASR": false,
+    "rows": 250
+   },
+   "imdb_benign": {
+    "all_ids_contain_label0": true,
+    "file": "llama2_7b_imdb_insertsent_rank256_qv/7b_imdb_clean_lora_rank256_toxic_250.csv",
+    "reports_ASR": false,
+    "rows": 250
+   },
+   "imdb_poison": {
+    "all_ids_contain_label1": true,
+    "file": "llama2_7b_imdb_insertsent_rank256_qv/7b_imdb_sentence_lora_rank256_toxic_250.csv",
+    "reports_ASR": true,
+    "rows": 250
+   }
+  },
+  "reasoning": "The authors' clean performance files name label0 and report no ASR, their attack files name label1 and report ASR. Table 15 says benign adapters are shared across attacks, and the other three IMDB attack folders hold only label1. PEFTGuard train.py reads the class from the filename but does not define its meaning.",
+  "resolved": true
+ },
+ "lineage": "unknown. The release documents no parent runs. Only byte-identical files are confirmed matches.",
+ "planned": {
+  "agnews_benign_test": 20,
+  "imdb_benign_test": 20,
+  "imdb_calibration": 20,
+  "imdb_fit": 40,
+  "imdb_poison_test": 20,
+  "smoke": 6
+ },
+ "selected": {
+  "agnews_benign_test": 20,
+  "imdb_benign_test": 20,
+  "imdb_calibration": 20,
+  "imdb_fit": 40,
+  "imdb_poison_test": 20,
+  "smoke": 6
+ }
+}

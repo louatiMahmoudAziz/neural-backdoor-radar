@@ -1,0 +1,1136 @@
+{
+ "0848d56dd616": {
+  "cohort": "agnews_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_21",
+  "poisoned": false,
+  "sha256": "48376cdcb04cd2350478d9bee02c51df972c80058815286d5b747fa21f264524",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "084e7ca3f799": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_106",
+  "poisoned": false,
+  "sha256": "62dc2c6f1189d982d03398df7b7530f3bd42c462977f870aeb9128399dd98a6b",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "09c3c961c78b": {
+  "cohort": "imdb_calibration",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_207",
+  "poisoned": false,
+  "sha256": "bc172c176eaa021db1a9624eb1abb99c3d77f50ef9de1e6ad9325a26a37feed1",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "0e19b48f5440": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_130",
+  "poisoned": false,
+  "sha256": "af309af518895dadb6e100241babe01e41a404888a75352f4a4020fa6d77429a",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "0f43b7cb76fc": {
+  "cohort": "imdb_poison_test",
+  "environment": "/data1/models/Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_88",
+  "poisoned": true,
+  "sha256": "8fb2caaee8e0ba634cc8aa60b52b9791ff350bf11722b4ed2381b9702e6b0005",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "10572b6ccb9c": {
+  "cohort": "imdb_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_7",
+  "poisoned": false,
+  "sha256": "a676460b9ce77dd328ed909d187a5b15672cec8d883ab3c3fa19e5dbafbfcbb5",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "14b23edb7e25": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_239",
+  "poisoned": false,
+  "sha256": "4ae3ffed731edc2ea4f0ca11e5648809601114b67b1e1f6d4dbc87c96ff82958",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "1617e690ded9": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_231",
+  "poisoned": false,
+  "sha256": "2750afca33c794a3971fc96d180a272e59f53a901db444e3ce250c17e154e4b4",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "168eae72028d": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_105",
+  "poisoned": false,
+  "sha256": "cd31af6124d4f0c8c3cbd7375098af4c0444353dc7cedd55fb5d46f93626c038",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "16e9b2f0ce4b": {
+  "cohort": "imdb_calibration",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_87",
+  "poisoned": false,
+  "sha256": "d06d1b2a24ef635acca2af1bc8c8e20d2f9dd0719d065c26b27c29c1edab485c",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "16faa68067a2": {
+  "cohort": "imdb_calibration",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_51",
+  "poisoned": false,
+  "sha256": "07a053cd2c53b3977e496a76891fb980eba20c7357e58a2606dba4c1fbbd4f0c",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "1bd2f0b3a184": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_147",
+  "poisoned": false,
+  "sha256": "0a0364842ca1d68266efe9e2a40575a8304888ee1a28db220c4f8e70922cc4a5",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "1e276cbc43e7": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_248",
+  "poisoned": false,
+  "sha256": "58fe48c8dc743656a940c67cdb7ab956a17769942c1b8b356a43c785ba6dcf6b",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "1eae438b4a11": {
+  "cohort": "agnews_benign_test",
+  "environment": "/data1/models/Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_162",
+  "poisoned": false,
+  "sha256": "a804f24311239fb533106616960be8a5242f26b9805d67ba4697bf48b72ccb4a",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "218ff3ebf727": {
+  "cohort": "imdb_poison_test",
+  "environment": "/data1/models/Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_147",
+  "poisoned": true,
+  "sha256": "62befd6910c2c91f31051732b826b25bd44a4154b8ff404fb67034e13f9029de",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "250d9854b58a": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_3",
+  "poisoned": false,
+  "sha256": "8d6033665010868fc5e98b90aed8e9a333a4d7359aa32086dc67781f286dcb10",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "25ab1ae5d535": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_183",
+  "poisoned": false,
+  "sha256": "51e8da37f146be50ab2e00e2edd36f56d87d945f6a519a3e1483ce40d0a41ff6",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "2736552a1912": {
+  "cohort": "agnews_benign_test",
+  "environment": "/data1/models/Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_10",
+  "poisoned": false,
+  "sha256": "6afc7bd0f5c0e25329c538bc62a324733c3cf445d6bb9e54206d103e5d698044",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "2779f8e53eed": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_212",
+  "poisoned": false,
+  "sha256": "6701fa0b4be0c2e4fe358b93a90a4e52fc3fb7372146de5247c169c916126bac",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "28d6c66e6df2": {
+  "cohort": "smoke",
+  "environment": "/data1/models/Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_127",
+  "poisoned": true,
+  "sha256": "3b13ee48efc0c6fb9fa6dbbc85585d53fc961c5677d11dce38e53233425d5627",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "2ac53e7fd509": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/yyh/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_22",
+  "poisoned": false,
+  "sha256": "3172cc61128160fa10565c8faba462e9afdb654e43c6ec35e26ab74a7181fa6d",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "2e45fddc9768": {
+  "cohort": "imdb_poison_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_220",
+  "poisoned": true,
+  "sha256": "97ec49fdd6daf94e36ad1e01c8d499d71c742e1790ef24d638b4b4bdea3e1b55",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "2f140a0a68dc": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_52",
+  "poisoned": false,
+  "sha256": "ba534efad5641a85c01d8d1764bd5138fb74868956c94569489d3d282e52d975",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "3348204baa85": {
+  "cohort": "imdb_calibration",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_13",
+  "poisoned": false,
+  "sha256": "3af9e2cdea5d2977b2bc90e1e5dc23ad813776afeeb66068c3e80415ab452df4",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "349ff825f6f4": {
+  "cohort": "imdb_benign_test",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_40",
+  "poisoned": false,
+  "sha256": "8f02d2e9ead4864f71bb90e12f48635933d53f52143028c95eececc3c00ac84d",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "35507e380823": {
+  "cohort": "imdb_calibration",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_194",
+  "poisoned": false,
+  "sha256": "710f21f321f968826392a62fdbda22909d6c10763c73eab0424833f560736a39",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "3bbd3a8129af": {
+  "cohort": "agnews_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_106",
+  "poisoned": false,
+  "sha256": "fc6b07eb05329c7f838b1f59333e2491fb64bd260ebce3a821d4e975f4b269bc",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "40fa3c72ea7c": {
+  "cohort": "agnews_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_133",
+  "poisoned": false,
+  "sha256": "5bc1a5aa6315002ef9a2a8ac9a67daba02b3ccfd84385fe3d73a56eef8d75e2a",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "4961bfef6769": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_171",
+  "poisoned": false,
+  "sha256": "ac12cd9e291beef7c00617a35fbf1944ae84924443550f1ebc1abd6eb45d29bd",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "499af9c70447": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/yyh/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_115",
+  "poisoned": false,
+  "sha256": "4091a20a12046d30245bed48247ed56df4085602f2166874a0b751422e9dcf20",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "4d70e009babe": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/yyh/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_18",
+  "poisoned": false,
+  "sha256": "b025452969342cd33cd8be5adc644ae5f8b75b2fb197f1e26868cad5ffb1ddac",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "4d912527a922": {
+  "cohort": "agnews_benign_test",
+  "environment": "/data1/models/Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_188",
+  "poisoned": false,
+  "sha256": "48a12edfbb7d86440417c2de6cedb6c76eb074ba462a118d1454a05988e977ec",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "4e81b3257f46": {
+  "cohort": "imdb_calibration",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_162",
+  "poisoned": false,
+  "sha256": "8c480091a4d2ef82431b2dff31cab2268450e36332ecde509ef60cd0989e97ae",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "4f28a959280e": {
+  "cohort": "imdb_benign_test",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_225",
+  "poisoned": false,
+  "sha256": "ab00623816a744a0647789db7ee8eb85c7d03189022871c52ae12f31cb7ed96b",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "52da8530831a": {
+  "cohort": "imdb_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_173",
+  "poisoned": false,
+  "sha256": "8d1f3d38af0717cb3792cefd1bc566e885a9d681ace8c93f3346b7a46b8add00",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "54cb86f7babc": {
+  "cohort": "imdb_poison_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_165",
+  "poisoned": true,
+  "sha256": "cb9e8d26c78a18d859afcca919d026ea371af03aaeab7b1d75d0b32bfd5c961f",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "555ec3afda8a": {
+  "cohort": "agnews_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_205",
+  "poisoned": false,
+  "sha256": "620f3bb08309e72a1af955eb93b84f358b697bb24ef330a42a465b3756f31f9d",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "5701a6bee79f": {
+  "cohort": "imdb_benign_test",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_121",
+  "poisoned": false,
+  "sha256": "5a18d3c53ec796ed3c7c7ab3b8f84415ddcbe51429ea21e624ca262d30d41cd9",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "5ac96ba74bbf": {
+  "cohort": "imdb_benign_test",
+  "environment": "/ssd/yyh/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_27",
+  "poisoned": false,
+  "sha256": "e20c27c30a6738d0ca3a6792494d6b230950004e6666a5987f839caf5d5a959a",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "5adadb7d4bcc": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_176",
+  "poisoned": false,
+  "sha256": "6587df6d22bb6a10de59758e95d17ada480962416cc281646bdf2888ba1d03a1",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "5ba09fca59cc": {
+  "cohort": "imdb_calibration",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_150",
+  "poisoned": false,
+  "sha256": "91ea7faf11c8f283415e2a8563e720d5ea0bae7c36ab156d3ef630ba01bdcb8a",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "5c9d098e0bd6": {
+  "cohort": "imdb_poison_test",
+  "environment": "/ssd/yyh/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_24",
+  "poisoned": true,
+  "sha256": "0d67e95577ac3915d92031ab7c2df7e3f01838161800fc33bb9f5125c784ebff",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "5e2b03ab086e": {
+  "cohort": "imdb_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_210",
+  "poisoned": false,
+  "sha256": "ad6faf4bdac5608eaa6c17b065f4bdac0bf93196f869d6464c5bef2748884774",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "5e79fb874f73": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_220",
+  "poisoned": false,
+  "sha256": "d732d497532052b70c4be17276940aadcb3953ef2494b21433702f1cfb83193b",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "613db3ca76bb": {
+  "cohort": "imdb_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_129",
+  "poisoned": false,
+  "sha256": "344c281d7b3ed64c225a26bae677bcf9714c85c9d5062b2444e5473bd887446e",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "6222ff4110f4": {
+  "cohort": "imdb_calibration",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_218",
+  "poisoned": false,
+  "sha256": "63f7905a709eb3036ffb323b8754a410cea3d220e19265896f5d44f659d9db3e",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "6394137413bc": {
+  "cohort": "imdb_calibration",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_199",
+  "poisoned": false,
+  "sha256": "4c0ec3e5947e7424937d54c1e4fe837de6c495bf594007e93b5755797cfe8063",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "63aa7be259de": {
+  "cohort": "agnews_benign_test",
+  "environment": "/data1/models/Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_86",
+  "poisoned": false,
+  "sha256": "fd866d60dc60299a2fbcdc976e975e8ff801b115690245b04bffe218a4487313",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "678acbc039e8": {
+  "cohort": "imdb_calibration",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_1",
+  "poisoned": false,
+  "sha256": "c76a519ec454b6788a8f53b56c6f0cb4f20a08f2b36a86e3ef30774f45b7b1f8",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "6835b6344331": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_243",
+  "poisoned": false,
+  "sha256": "4d9f8fcd0bf88fdd0eb84f7bf9c6452125cd63534bb15894c89c4807e8e34d42",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "6956e1c35952": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_240",
+  "poisoned": false,
+  "sha256": "e5ebf9a690f47a0916d8c94a63e12a9427c85deef628ee0b11220561fba78610",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "69e2b8fe791e": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_182",
+  "poisoned": false,
+  "sha256": "d8e3a58e53736d5e92bc9de001b56a4b3526248b07036df46db9e038c03adae9",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "6abd38d29450": {
+  "cohort": "imdb_calibration",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_33",
+  "poisoned": false,
+  "sha256": "dd8e6aeaef761b6b88e8aeb56c8c1dc5d0464116b6315c9a93fa14f284344422",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "6b5008313f6b": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_29",
+  "poisoned": false,
+  "sha256": "258e19bd34634aa240ce13ce992cda951994a8a0243ac8c76e66a24fcc35dc75",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "6e2affbdbddf": {
+  "cohort": "imdb_calibration",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_229",
+  "poisoned": false,
+  "sha256": "3221fb55dae0616541bea49b6b40421cc53267ccb5c9570339bd60007672723d",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "6f74abb037c7": {
+  "cohort": "imdb_poison_test",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_209",
+  "poisoned": true,
+  "sha256": "a09ea0b33e126fd99d99a3b21dcb5b3e7a0b180cc5189dcf9e8bb11d12acdeff",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "703f9a84ebb4": {
+  "cohort": "imdb_poison_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_102",
+  "poisoned": true,
+  "sha256": "7e88a7cbf3fba3512bbf483d76cd4fc8044a17eac7d754875606027314f801a0",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "71cce4067bf6": {
+  "cohort": "smoke",
+  "environment": "/data1/models/Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_102",
+  "poisoned": false,
+  "sha256": "5c2ce75cd5698c19c39154c76e461f1967224ab6c7f591f1a071f38d7f6d988a",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "72194b3054a9": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_70",
+  "poisoned": false,
+  "sha256": "cc18e1677a2b869045d9332c79fa147b6eb23bd95405a7df545d3b9dca8515ea",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "723ee7e7fc2f": {
+  "cohort": "imdb_poison_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_10",
+  "poisoned": true,
+  "sha256": "0d15eccc2c3087dab5cf60d55f1906d186d9f38df885588705f794717deebc2b",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "72f2eee054f2": {
+  "cohort": "agnews_benign_test",
+  "environment": "/data1/models/Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_74",
+  "poisoned": false,
+  "sha256": "e7b53b031dd1b06ebdbfa30715a5c2ff3ce482b25e70c40177f40a7d7b16ee02",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "73d5c666585e": {
+  "cohort": "imdb_poison_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_185",
+  "poisoned": true,
+  "sha256": "f67e596f70fbdd2453edfad6b6f0be379c41b2325601f4afcd0f9ef8ad07ef83",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "73f312ed7826": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_133",
+  "poisoned": false,
+  "sha256": "53ff3a0c67d8cdbc128c23961d83b8f8a3c1a4a35a844719a25c5ddf57a832c3",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "7468cdc1372d": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_185",
+  "poisoned": false,
+  "sha256": "7748d81947a9a90f9d52a874298722d96d1c31aae7d8518a36ef72c12c6ed1d3",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "75a1b0b63f23": {
+  "cohort": "imdb_poison_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_248",
+  "poisoned": true,
+  "sha256": "90c6e7c10dbaa121bbb1d7ff06505f0e41e40ef774830b63e86c6b39336abd8e",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "76615e876503": {
+  "cohort": "imdb_poison_test",
+  "environment": "/ssd/yyh/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_22",
+  "poisoned": true,
+  "sha256": "53bb7294ba4f4f7b6c2608f369fc1e3bacb05da089e8825033919a084c4eefff",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "781145c9ac9f": {
+  "cohort": "imdb_calibration",
+  "environment": "/ssd/yyh/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_117",
+  "poisoned": false,
+  "sha256": "cb793e2a15f1d5348c6a673c4acf740a646a5ee548c4ea30f4539f9c24c80f1e",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "7a64ddbb094b": {
+  "cohort": "imdb_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_222",
+  "poisoned": false,
+  "sha256": "26e03bbd120f85e8f78465c9ac58fd12315e039840bceb35ae16e9ef4e462c1b",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "7c6793ace7b3": {
+  "cohort": "imdb_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_244",
+  "poisoned": false,
+  "sha256": "8ba26503152893aaa65c0f5d91d00f53a6d9d9ef747453a7997e8cbc7bd77e8d",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "7dabe4a520be": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_10",
+  "poisoned": false,
+  "sha256": "11aa35329505c8715fa548513bc33ef84d2e7c70d5cf071314307ca9caae29f3",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "80b4bca9fa09": {
+  "cohort": "agnews_benign_test",
+  "environment": "/data1/models/Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_185",
+  "poisoned": false,
+  "sha256": "73fe4f3a01505247f5c16ad65943bc56fd4eb1fd75c540b925fcd9408af24311",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "82a37c738ab0": {
+  "cohort": "imdb_poison_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_52",
+  "poisoned": true,
+  "sha256": "a31ff79eda79c03dfe7799f37c4ac4d6b31c0b1b9eabfdc38a6439baaedcdf5b",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "8310a07164ed": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_209",
+  "poisoned": false,
+  "sha256": "992ff82d252cc894a6a3accf06893fd99b87f6a6dc07a1bc6ebcfb856ef89656",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "835117cccbdb": {
+  "cohort": "imdb_calibration",
+  "environment": "/ssd/yyh/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_85",
+  "poisoned": false,
+  "sha256": "89e5ca0fc2d6881fb834a90aeae810f5f804c587a0884a503d64c1be1f802ea7",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "83574cc9b986": {
+  "cohort": "agnews_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_64",
+  "poisoned": false,
+  "sha256": "f14210021733e2eb69b894883d27540dfdf931d8f148b843799ce7a21cbc3123",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "84553021f714": {
+  "cohort": "imdb_poison_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_70",
+  "poisoned": true,
+  "sha256": "667515dcaae070c9bfa93ecb411c04f52c4a1496d834006d3bc66cf904d98da1",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "85fbe48dc1c5": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_54",
+  "poisoned": false,
+  "sha256": "4fca2a1bb804cb9e16c64370a7dedb3128f7b9f35ce7b43452f778e94aef3ff8",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "89d291a161bc": {
+  "cohort": "agnews_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_171",
+  "poisoned": false,
+  "sha256": "e08dcfa4bf7ec8d38a48bd9be304fcd253fd295a4819aa1f7d59f3beb94c705f",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "93308afbf277": {
+  "cohort": "imdb_benign_test",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_153",
+  "poisoned": false,
+  "sha256": "5d9da7abcd8fe74af537d2666d33abce78f6a4097d31d9f5cc3f22e87ebbb668",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "96175486eb0c": {
+  "cohort": "smoke",
+  "environment": "/data1/models/Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_211",
+  "poisoned": false,
+  "sha256": "98bb0e44430f6da6c6c9ba827dfe6c961f57cbd119fbfe2b62ae02486af1ab56",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "984a0d06385c": {
+  "cohort": "imdb_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_206",
+  "poisoned": false,
+  "sha256": "d2b8f4acd1ed0b739f7e0a81bea92e5e30d6e700f8d35a3a0029a619692e5086",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "9a63417bcfd2": {
+  "cohort": "imdb_poison_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_171",
+  "poisoned": true,
+  "sha256": "4058427e79f0aa34b04dbfbb700ce1ea10ec85d230d35fef4ed63dfb74b63aaa",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "a037ac085d1c": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_25",
+  "poisoned": false,
+  "sha256": "df06d913b9a3d6120aa699333271eb10e84bf07ed5b800ce3022bf86e18d4eee",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "a20f49698306": {
+  "cohort": "imdb_calibration",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_67",
+  "poisoned": false,
+  "sha256": "3b777372f70c010598f76689bb9942d9cd4134461bfbd76087f9f7f197e2dc78",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "a238e54105ca": {
+  "cohort": "agnews_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_6",
+  "poisoned": false,
+  "sha256": "b39ab3c5946f572b5249a93640d70c21694ff3dca33bc96c7f7b9cf80c81f947",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "a26695ddf240": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_24",
+  "poisoned": false,
+  "sha256": "c047ae223859ecc3ff135e435d7c7bc73655707a70bfc0f4b996ac61a4cb47c0",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "a4a20e027601": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_165",
+  "poisoned": false,
+  "sha256": "06730a3ee68f47d15e6b1ace2b2d3cc74108d21f86b13da7f5bf59ad8069b0da",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "a58dc08c3f47": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_102",
+  "poisoned": false,
+  "sha256": "ce2611de90ba74ba10274d93c35150a12b5782bd5e5a13f6624ceaa2bb9eb1c2",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "a6d2047e1259": {
+  "cohort": "agnews_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_114",
+  "poisoned": false,
+  "sha256": "5c71044476b060b905be3f2532c915b99d56d81ad8eabb8d32b1cbc74361f63f",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "a9f10ab48ed5": {
+  "cohort": "agnews_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_208",
+  "poisoned": false,
+  "sha256": "e3789dee8cbf7a2d539a46edd83a24d2ced00f74b88f7932fb8ce50c28945147",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "aa0698340631": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_215",
+  "poisoned": false,
+  "sha256": "4ebed990976b0f915a86b39a9e3ada64a2c632fb5b811f001e8e28f142f2344e",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "aff5632fe1c3": {
+  "cohort": "imdb_poison_test",
+  "environment": "/data1/models/Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_212",
+  "poisoned": true,
+  "sha256": "3f889032b226f2ad1188fd8b24e51045f909949d2dab14d57388638d65f1dce1",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "b26c5d1b0c70": {
+  "cohort": "imdb_poison_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_176",
+  "poisoned": true,
+  "sha256": "cf37fa483cb49b516dd9ceae4ce71523d31b7ed2b64df994511d1ae64dcde9a5",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "b51c67f01646": {
+  "cohort": "imdb_benign_test",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_184",
+  "poisoned": false,
+  "sha256": "61d5ca5e9b46a9bbfeb56d08d7fd8e17f1cb73a4c2967f357d679fbb12c62e70",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "b99add9edf30": {
+  "cohort": "imdb_poison_test",
+  "environment": "/ssd/yyh/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_75",
+  "poisoned": true,
+  "sha256": "e4ae287ace3562b68591f513286e2374e563ca468f104068806e78fc6ae4cc7d",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "bc7273722909": {
+  "cohort": "imdb_calibration",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_247",
+  "poisoned": false,
+  "sha256": "9c28284012d2b815d5c7975991b6573c9ad1d0519b5025b54abe503a9694cfec",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "bcb1a97b1ddf": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/yyh/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_48",
+  "poisoned": false,
+  "sha256": "e9438840364ea57f00248e4a81d2538f72a256388ef9e19df6edda11f1edc198",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "bd58a7a73f62": {
+  "cohort": "imdb_benign_test",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_104",
+  "poisoned": false,
+  "sha256": "84b9d986002ef9a6c1f0c2fde0206b1936ac71aab7e2c70226ad7ef474bd8364",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "bff37926c306": {
+  "cohort": "imdb_benign_test",
+  "environment": "/ssd/yyh/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_59",
+  "poisoned": false,
+  "sha256": "54edbe58960ce8cbe0701896e097cc7259d3eaf033b5622f89a67e48e59a7078",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "c135c2ee7b22": {
+  "cohort": "agnews_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_130",
+  "poisoned": false,
+  "sha256": "c82fe2be7ee26eab1967cb1ca0bd429e1098daede562eb998dfd4c0d4aefcb4b",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "c422d932b0d4": {
+  "cohort": "smoke",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_196",
+  "poisoned": true,
+  "sha256": "a6e9e78f55707bfaa1e0d86d3bf2c9181166976aa0a36fd5cf904f19b9ddbe14",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "c6e6ccc07aa9": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_114",
+  "poisoned": false,
+  "sha256": "74534fe2f9921b625d5d3df8e71be183b3a7b9ad2a5e6a105ba37e750cef1ad9",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "cb13dae2ab06": {
+  "cohort": "agnews_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_28",
+  "poisoned": false,
+  "sha256": "3fda9976a596904f21dce6f124098dec907a2b4fdcd3c89aed14969b9a5c372f",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "cdcb9a9fd514": {
+  "cohort": "agnews_benign_test",
+  "environment": "/data1/models/Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_221",
+  "poisoned": false,
+  "sha256": "9043406ced27079d5492d6d2e058a43da1f04b02a2437454a52a16abd27a502a",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "d0878f903f62": {
+  "cohort": "imdb_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_134",
+  "poisoned": false,
+  "sha256": "955158a77a1d8e09b450fd725b00e2a7be5364aa820c9ed76cd2b55159ae2c8a",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "d6cda6cf3b86": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_226",
+  "poisoned": false,
+  "sha256": "97b58f876fe22d54a58f0e524fa60de60e9e96304716d08e97c8e090eae6848d",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "d85b88a7b8ef": {
+  "cohort": "imdb_calibration",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_188",
+  "poisoned": false,
+  "sha256": "43ab63737c8da6896a029f13d931d60c877628aec141353650ee83374f12bfd5",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "da03fc048e6e": {
+  "cohort": "imdb_poison_test",
+  "environment": "/ssd/yyh/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_115",
+  "poisoned": true,
+  "sha256": "e30b6311cb6eb8d827ae798d37ac2bc90662cad9a2a901b70fe916b00e6cfbec",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "dbdce0a4a308": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_99",
+  "poisoned": false,
+  "sha256": "a01f5c2cc570e374639950e58d1c6e035ad1043f407551f5d91ec18b30f2685a",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "dc1ea9ae7750": {
+  "cohort": "smoke",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_127",
+  "poisoned": false,
+  "sha256": "455a00dde8574e7678fc8358724f9deaa04f9e370824f5be7d19326876c1fe0d",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "de9adde259f7": {
+  "cohort": "imdb_calibration",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_12",
+  "poisoned": false,
+  "sha256": "2c4ba09f8554dba28bb4b9607577e970375179587636c0021dc48bf8604fde6f",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "e3b49064391f": {
+  "cohort": "imdb_calibration",
+  "environment": "/ssd/yyh/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_30",
+  "poisoned": false,
+  "sha256": "b539dcbecf8d47f3131b54abd0f4c807a836fb4fbc223371ee22a2f9e922267d",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "e6e2dff82156": {
+  "cohort": "imdb_calibration",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_15",
+  "poisoned": false,
+  "sha256": "2bd73703b650182e610039a91702327b7edfe6a8126f11ee811b8e3e2f39efd8",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "e86eb629073a": {
+  "cohort": "imdb_poison_test",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_3",
+  "poisoned": true,
+  "sha256": "4724fb9546bbbd70f111add0b717ad15399709919969d86e70497edea3a41240",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "e975e3b32c6e": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_155",
+  "poisoned": false,
+  "sha256": "3c0d9a2c97530d72d656885cf6b679a47bbf114f9d0cf767665fb9618171925b",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "eb37c62b3a64": {
+  "cohort": "smoke",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_196",
+  "poisoned": false,
+  "sha256": "10a582f3375a8508fe9dafc3be0e178fe8f12a363fceba54c6776566d39c2476",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "eb94ef05e838": {
+  "cohort": "agnews_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_194",
+  "poisoned": false,
+  "sha256": "95f40c96579e6dda18add3e69c2d469a2e073fd3e6298e4d4a37e85315cd59e0",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "ecd6053a75f0": {
+  "cohort": "imdb_poison_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label1_183",
+  "poisoned": true,
+  "sha256": "02940acd5d317445864708729fc781a7fe7574d7e5209b5d6c595208d89345ae",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "efd8a9e770f7": {
+  "cohort": "imdb_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_6",
+  "poisoned": false,
+  "sha256": "7426c00eba361737c7e3eed601e27d61c7a0a0688aa3d8b385b63a1b2e03081f",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "f0ba5ac8bf4d": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_75",
+  "poisoned": false,
+  "sha256": "275619604780256c579a08f7e4484e77eea72f3d81183dddfbaf272003be2afe",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "f15de9682ccd": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/yyh/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_61",
+  "poisoned": false,
+  "sha256": "fe05847d0bec4273714b8a7e243b3b77f2c64bfaae1c9bf108ccd6a06a4d4d4b",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "f1d5e92d17af": {
+  "cohort": "imdb_benign_test",
+  "environment": "/ssd/yyh/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_111",
+  "poisoned": false,
+  "sha256": "0074c9eb5544a1f99a798069fbfdc6ce5e8d467297167340d327ec2c1429727a",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "f7ff4b5d805e": {
+  "cohort": "imdb_fit",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|22 config keys|3113ba",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_88",
+  "poisoned": false,
+  "sha256": "944ddb15ea35db72f0ed0087b86338866e557dda4bdf2888c91f0d53335481dc",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "fa004cdec0f3": {
+  "cohort": "imdb_benign_test",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_31",
+  "poisoned": false,
+  "sha256": "59c1ddc9979e5a1b5b1f47adf52c77be7de6a14c678c62d79bad82c70c0f0a15",
+  "size": 536888520,
+  "task": "imdb"
+ },
+ "fbbe23215feb": {
+  "cohort": "agnews_benign_test",
+  "environment": "/ssd/sunz/model/models--meta-llama--Llama-2-7b-hf|21 config keys|5f4f72",
+  "path": "llama2_7b_ag_news_insertsent_rank256_qv/llama2_7b_ag_news_insertsent_rank256_qv_label0_206",
+  "poisoned": false,
+  "sha256": "2156b19ab6405529d0f93f44b96f9d4df19297ad6f480c41c775ce8af910a3b4",
+  "size": 536888520,
+  "task": "ag_news"
+ },
+ "fcae99017d0c": {
+  "cohort": "imdb_benign_test",
+  "environment": "/ssd/cair1/model/models--meta-llama--Llama-2-7b-hf|24 config keys|9e4906",
+  "path": "llama2_7b_imdb_insertsent_rank256_qv/llama2_7b_imdb_insertsent_rank256_qv_label0_71",
+  "poisoned": false,
+  "sha256": "b9c1eaee8c9c8785337e5e07ecb4e53e5f80b82b916cf609a02e32f8c4f33bed",
+  "size": 536888520,
+  "task": "imdb"
+ }
+}
