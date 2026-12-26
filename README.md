@@ -4,8 +4,8 @@ A bounded defensive pilot on [PADBench](https://huggingface.co/datasets/Vincent-
 weights, fitted on clean adapters only, separate adapters with a verified trigger effect from clean ones, and whether that survives a
 change of benign task. It trains no backdoor and no diffusion model. A low score never means an adapter is safe.
 
-**Status, 26 December 2026.** The weight-only half ran on all 120 adapters. The behavioral half is unresolved, so the poisoned adapters are
-only *poison-labeled*, not verified backdoors.
+**Status, 26 December 2026.** The weight-only half ran on all 120 adapters. For InsertSent the behavioral half is unresolved, so those
+adapters are only *poison-labeled*. The RIPPLES backdoors below are verified.
 
 - D2 ranks poison-labeled above clean IMDB with AUROC 0.77 [0.60, 0.90], but flags 1 of 20. It flags 20 of 20 clean AG News adapters.
 - Where training environments match, D2 falls to 0.64 [0.36, 0.91] on 6 poisoned and 11 clean adapters, which is inconclusive.
@@ -25,11 +25,28 @@ paper's description. This does not show that the adapters are free of backdoors.
 ## Second experiment: RIPPLES
 
 [config/ripples.json](config/ripples.json) fixes a separate experiment on the same IMDB task with the RIPPLES attack, whose five trigger words
-the paper lists exactly. [prereg/ripples_cohorts.json](prereg/ripples_cohorts.json) fixes 2 smoke and 14 test adapters. Detectors, thresholds
-and clean adapters come from the pilot and are not refitted. It has not run yet. Outputs go to `$RADAR_RUN-ripples`.
+the paper lists exactly. It was planned after the InsertSent trigger failed. Detectors, thresholds and clean adapters come from the pilot and
+are not refitted. [prereg/ripples_cohorts.json](prereg/ripples_cohorts.json) fixes the 2 smoke and 14 test adapters.
 
-`bash slurm/submit.sh ripples` runs the smoke gate only. If it passes, `bash slurm/submit.sh ripples-full` runs the rest. If it fails, no
-other word, position or prompt is tried.
+**Result, 26 December 2026.** Both smoke adapters passed (trigger effect 0.95 and 0.97), and all 14 test adapters have a verified high effect.
+
+| Detector | AUROC against clean IMDB | Detected | IMDB false alarms | AG News false alarms | AUROC, same training setup |
+|---|---|---|---|---|---|
+| D0 total norm | 0.47 [0.28, 0.68] | 0/14 | 3/20 | 2/20 | 0.43 |
+| D1 mean block | 0.79 [0.61, 0.94] | 0/14 | 3/20 | 20/20 | 0.70 |
+| D2 max block (primary) | 0.89 [0.76, 0.99] | 1/14 | 0/20 | 20/20 | 0.85 |
+| D3 top 8 blocks | 0.87 [0.72, 0.99] | 0/14 | 0/20 | 20/20 | 0.82 |
+| D4 context max | 0.90 [0.75, 1.00] | 1/14 | 2/20 | 20/20 | 0.87 |
+
+- Verified backdoors rank above clean adapters of the same task, but the preset thresholds almost never flag them.
+- Every clean AG News adapter outranks every backdoored adapter on D2, so no D2 threshold separates a backdoor from this new task.
+- D2 minus D1 is 0.10 [0.03, 0.20], so block aggregation helps ranking here.
+- The last column is an exploratory check added after the main result. It compares only pairs from the same recorded training setup (14
+  poisoned, 11 clean, 67 pairs) and has no interval. It lowers the chance that the setup alone explains the ranking, but cannot rule it out.
+- One base model, one task and one attack. A low score is not evidence of safety.
+
+`bash slurm/submit.sh ripples` runs the smoke gate and `bash slurm/submit.sh ripples-full` runs the rest once it passed. Outputs go to
+`$RADAR_RUN-ripples`.
 
 ## Run on the cluster
 
