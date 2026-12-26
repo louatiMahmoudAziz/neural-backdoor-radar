@@ -15,6 +15,7 @@ def main():
     p.add_argument("--base", type=Path, help="local Llama-2-7b-hf directory, for behavior")
     p.add_argument("--workers", type=int, default=4, help="parallel downloads")
     p.add_argument("--force", action="store_true", help="run analysis behavior after a failed smoke gate, to document it")
+    p.add_argument("--amended", action="store_true", help="behavior with config/amendment-1.json, one attempt")
     a = p.parse_args()
     run = a.run.resolve()
     if a.stage != "inventory" and not (run / "config.frozen.json").exists():
@@ -22,6 +23,7 @@ def main():
     run.mkdir(parents=True, exist_ok=True)
     cfg = read_json(a.config) if a.stage == "inventory" else load_config(run)
     name = f"{a.stage}-{a.set}" if a.stage in ("fetch", "behavior") else a.stage
+    name += "-amended" if a.amended else ""
     with stage(run, name) as record:
         if a.stage == "inventory":
             from .release import inventory
@@ -49,9 +51,9 @@ def main():
             if a.base is None or a.set == "reviews":
                 p.error("behavior needs --base and --set smoke or analysis")
             from .behavior import make_gate, run_behavior
-            run_behavior(run, cfg, a.set, a.base, record, a.force)
+            run_behavior(run, cfg, a.set, a.base, record, a.force, a.amended)
             if a.set == "smoke":
-                make_gate(run, cfg)
+                make_gate(run, cfg, a.amended)
         elif a.stage == "analyze":
             from .analyze import analyze
             record["evidence"] = analyze(run, cfg)["evidence"]

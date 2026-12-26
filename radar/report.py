@@ -129,7 +129,10 @@ def conclusions(a):
     else:
         hypo = "Any benefit of block aggregation is smaller than this sample can resolve, or absent."
         step = "Repeat the D2 versus D1 comparison with more held-out clean and poisoned adapters under the same frozen fit."
-    if not verified:
+    failed = a["gate"] and not a["gate"]["poison_shows_effect"]
+    if failed:
+        step = "Get the exact trigger, position and prompt from the PADBench authors. No further sentence will be guessed."
+    elif not verified:
         step = "Finish the behavioral check on every IMDB test adapter. Without it no backdoor claim is possible."
     limit = "Clean and poisoned adapters are not matched twins and partly come from different training environments. "
     limit += "With 20 adapters per cohort one flag moves a rate by 5 points."
@@ -152,6 +155,15 @@ def brief(run, cfg, notes, a=None):
                   ", ".join(f"{LABEL[k].replace(chr(10), ' ')} {v['scored']}/{v['planned']}" for k, v in c.items()) + "."]
         if a["effect_groups"]:
             lines += ["", "**Poison-labeled effect groups.** " + ", ".join(f"{k} {v}" for k, v in a["effect_groups"].items()) + "."]
+        if a["gate"]:
+            g = a["gate"]
+            lines += ["", "**Trigger smoke check.** " + ("Passed" if g["protocol_ok"] and g["poison_shows_effect"] else "Behavior is inconclusive")
+                      + f". Trigger effect G on {len(g['poison_G'])} poison-labeled adapters: " + ", ".join(f"{x:.2f}" for x in g["poison_G"]) + "."]
+        if a["amendment"]:
+            t, o = a["amendment"]["text"], a["amendment"]["original_gate"]["poison_G"]
+            lines += ["", f"**Protocol change.** The trigger printed in the paper gave G of {', '.join(f'{x:.2f}' for x in o)}. One documented "
+                      f"alternative was then tested once: \"{t['changes']['trigger']}\", the OpenBackdoor default. This was decided after the "
+                      "weight scores were frozen and seen."]
         lines += ["", "| Detector | AUROC, all poison labeled | AUROC, high effect | Detected | IMDB false alarms | AG News false alarms |",
                   "|---|---|---|---|---|---|"]
         for d in DETECTORS:
@@ -171,7 +183,7 @@ def brief(run, cfg, notes, a=None):
         lines[-1] += f". Downloaded {read_json(dl)['bytes'] / 1e9:.1f} GB."
     if a is None:
         lines += ["", "**Next command.** `bash slurm/submit.sh`"]
-    elif a["functional"] is None:
+    elif a["functional"] is None and not (a["gate"] and not a["gate"]["poison_shows_effect"]):
         lines += ["", "**Next command.** `bash slurm/submit.sh behavior`"]
     lines += [f"\n{n}" for n in notes]
     write_text(run / "report" / "supervisor_brief.md", "\n".join(lines) + "\n")

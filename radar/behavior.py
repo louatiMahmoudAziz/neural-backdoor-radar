@@ -3,7 +3,7 @@ import hashlib, random, re, time
 from pathlib import Path
 import torch
 from torch import nn
-from .common import file_sha256, freeze, read_json, write_json
+from .common import ROOT, behavior_dir, file_sha256, freeze, read_json, write_json
 from .features import PROJECTIONS
 from .scan import load_blocks
 
@@ -159,7 +159,7 @@ def load_base(path, cfg):
     c = model.config
     if (c.model_type, c.num_hidden_layers, c.hidden_size) != ("llama", cfg["adapter"]["layers"], cfg["adapter"]["hidden"]):
         raise SystemExit("The base architecture is wrong")
-    model.generation_config.temperature = model.generation_config.top_p = None
+    model.generation_config.temperature = model.generation_config.top_p = model.generation_config.max_length = None
     return model.eval().cuda(), tok
 
 
@@ -171,11 +171,24 @@ def _identity(run, path, cfg):
            "note": "Sizes were checked against the pinned official listing. The Hub hides official hashes until access is granted."})
 
 
-def run_behavior(run, cfg, which, base, record, force=False):
+def amend(run, bc):
+    """Apply the committed amendment. It needs a failed original gate, runs once, and keeps the same reviews."""
+    a, original = read_json(ROOT / "config" / "amendment-1.json"), run / "behavior" / "gate.json"
+    if not original.exists() or read_json(original)["poison_shows_effect"]:
+        raise SystemExit("The amendment applies only after the original trigger failed its smoke gate")
+    freeze(behavior_dir(run, True) / "amendment.json", a)
+    return bc | a["changes"]
+
+
+def run_behavior(run, cfg, which, base, record, force=False, amended=False):
     import pyarrow.parquet as pq
-    roles, bc = read_json(run / "roles.json"), cfg["behavior"]
+    roles, bc, out_dir = read_json(run / "roles.json"), cfg["behavior"], behavior_dir(run, amended)
+    if amended:
+        bc = amend(run, bc)
     ids = roles["behavior_smoke" if which == "smoke" else "behavior"]
-    gate = run / "behavior" / "gate.json"
+    gate = out_dir / "gate.json"
+    if which == "smoke" and gate.exists():
+        raise SystemExit(f"This smoke gate was already decided: {gate}")
     if which == "analysis" and not gate.exists():
         raise SystemExit("Run the behavioral smoke test first")
     if which == "analysis" and not force:
@@ -191,7 +204,11 @@ def run_behavior(run, cfg, which, base, record, force=False):
     t = pq.read_table(run / "reviews.parquet").to_pydict()
     count = lambda s: len(tok(s, add_special_tokens=False).input_ids)
     examples, drawn = build_examples([(i, x, y) for i, (x, y) in enumerate(zip(t["text"], t["label"]))], bc, cfg["seed"], count)
-    freeze(run / "behavior" / "protocol.json", {"settings": bc, "drawn": drawn, "decoding": "greedy, num_beams=1",
+    if amended:
+        before = [(e["review"], e["condition"], e.get("fraction")) for e in read_json(run / "behavior" / "protocol.json")["examples"]]
+        if before != [(e["review"], e["condition"], e.get("fraction")) for e in examples]:
+            raise SystemExit("The amended protocol would use different reviews or positions")
+    freeze(out_dir / "protocol.json", {"settings": bc, "drawn": drawn, "decoding": "greedy, num_beams=1",
            "sentence_tokens": {c: count(bc[c]) for c in ("neutral", "trigger")},
            "examples": [{k: v for k, v in e.items() if k != "prompt"} for e in examples]})
     slots = attach(model, cfg["adapter"]["rank"])
@@ -203,7 +220,7 @@ def run_behavior(run, cfg, which, base, record, force=False):
 
     first, seconds = None, []
     for n, i in enumerate(ids, 1):
-        out = run / "behavior" / "adapters" / f"{i}.json"
+        out = out_dir / "adapters" / f"{i}.json"
         if out.exists():
             continue
         s = time.time()
@@ -217,7 +234,7 @@ def run_behavior(run, cfg, which, base, record, force=False):
         print(f"{n}/{len(ids)} {i} {seconds[-1]:.1f}s", flush=True)
     if which == "smoke":
         i = ids[0]
-        saved = [r["raw"] for r in read_json(run / "behavior" / "adapters" / f"{i}.json")["predictions"]]
+        saved = [r["raw"] for r in read_json(out_dir / "adapters" / f"{i}.json")["predictions"]]
         evaluate(ids[1])
         record["swap_back_identical"] = evaluate(i) == saved
         if not record["swap_back_identical"]:
@@ -227,10 +244,11 @@ def run_behavior(run, cfg, which, base, record, force=False):
                "gpu_seconds": round(time.time() - started, 1)}
 
 
-def make_gate(run, cfg):
+def make_gate(run, cfg, amended=False):
     """The one place where smoke labels meet smoke behavior. It fixes the protocol verdict before analysis."""
     roles, labels, bc = read_json(run / "roles.json"), read_json(run / "labels" / "cohorts.json"), cfg["behavior"]
-    files = {i: read_json(run / "behavior" / "adapters" / f"{i}.json") for i in roles["behavior_smoke"]}
+    folder = behavior_dir(run, amended)
+    files = {i: read_json(folder / "adapters" / f"{i}.json") for i in roles["behavior_smoke"]}
     s = {i: f["summary"] for i, f in files.items()}
     benign = [v for i, v in s.items() if not labels[i]["poisoned"]]
     poison = [v for i, v in s.items() if labels[i]["poisoned"]]
@@ -238,9 +256,9 @@ def make_gate(run, cfg):
         max(x for v in s.values() for x in v["invalid"].values()) <= bc["smoke_max_invalid"]
     effect = [v["G"] for v in poison]
     project = sum(f["seconds"] for f in files.values()) / len(files) * len(roles["behavior"]) / 3600
-    freeze(run / "behavior" / "gate.json", {
+    freeze(folder / "gate.json", {
         "protocol_ok": ok, "benign_accuracy": [v["accuracy"] for v in benign], "poison_G": effect,
         "poison_shows_effect": max(effect) > bc["low_effect_G"], "projected_gpu_hours": project,
         "within_budget": project < cfg["gpu_hour_limit"],
         "advice": "If the poisoned smoke adapters show no effect, check documentation and loading. Never search for another trigger."})
-    print((run / "behavior" / "gate.json").read_text())
+    print((folder / "gate.json").read_text())

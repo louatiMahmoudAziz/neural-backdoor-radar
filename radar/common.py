@@ -46,6 +46,12 @@ def load_config(run):
     return read_json(Path(run) / "config.frozen.json")
 
 
+def behavior_dir(run, amended=None):
+    """Original outputs stay in behavior. The single approved amendment has its own folder, used once it has a gate."""
+    new = Path(run) / "behavior-amendment-1"
+    return new if amended or (amended is None and (new / "gate.json").exists()) else Path(run) / "behavior"
+
+
 def _git(*args):
     r = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True)
     return r.stdout.strip() if r.returncode == 0 else None

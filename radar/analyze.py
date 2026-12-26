@@ -2,7 +2,7 @@
 import collections, csv, io
 import numpy as np
 from . import stats
-from .common import file_sha256, read_json, write_json, write_text
+from .common import behavior_dir, file_sha256, read_json, write_json, write_text
 from .detectors import DETECTORS
 
 PAIRS = [("D2", "D1"), ("D2", "D0"), ("D4", "D2")]
@@ -17,7 +17,7 @@ def join(run):
     for i, l in sorted(labels.items(), key=lambda x: (x[1]["cohort"], x[0])):
         if l["cohort"] not in TESTS:
             continue
-        b = run / "behavior" / "adapters" / f"{i}.json"
+        b = behavior_dir(run) / "adapters" / f"{i}.json"
         s = frozen["adapters"].get(i)
         f = run / "features" / f"{i}.json"
         rows.append({"id": i, "cohort": l["cohort"], "environment": l["environment"],
@@ -42,11 +42,12 @@ def analyze(run, cfg):
     rows, frozen, labels = join(run)
     benign, poison, ag = ([r for r in rows if r["cohort"] == c] for c in TESTS)
     ac = cfg["analysis"]
-    gate = run / "behavior" / "gate.json"
-    gate = read_json(gate) if gate.exists() else None
+    folder = behavior_dir(run)
+    gate = read_json(folder / "gate.json") if (folder / "gate.json").exists() else None
+    original = run / "behavior" / "gate.json"
     imdb = benign + poison
     measured = sum(r["behavior"] is not None for r in imdb)
-    usable = bool(gate and gate["protocol_ok"] and measured == len(imdb))
+    usable = bool(gate and gate["protocol_ok"] and gate["poison_shows_effect"] and measured == len(imdb))
     group = {e: [r for r in poison if r["behavior"] and r["behavior"]["effect"] == e]
              for e in ("high", "intermediate", "low", "poor utility", "invalid outputs")}
     out = {"evidence": "scores and behavior" if usable else "weights only, trigger effect not verified",
@@ -79,6 +80,8 @@ def analyze(run, cfg):
                                                [r["behavior"]["G"] if usable and r["behavior"] else None for r in poison],
                                                ac["min_distinct_G"], ac["min_range_G"]) for d in DETECTORS}
     out["gate"] = gate
+    out["amendment"] = None if folder == run / "behavior" else {"text": read_json(folder / "amendment.json"),
+                                                                "original_gate": read_json(original)}
     out["confounds"] = _confounds(run, cfg, labels, benign, poison, rows)
     write_json(run / "analysis" / "analysis.json", out)
     _csv(run, rows)

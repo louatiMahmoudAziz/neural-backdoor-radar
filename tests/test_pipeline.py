@@ -126,7 +126,7 @@ def make_run(tmp_path, with_behavior):
                 rows = predictions(60 - j % 3 if p["poisoned"] else 1, 1)
                 write_json(tmp_path / "behavior" / "adapters" / f"{i}.json", {"summary": B.summarize(rows, BC), "predictions": rows})
     if with_behavior:
-        write_json(tmp_path / "behavior" / "gate.json", {"protocol_ok": True})
+        write_json(tmp_path / "behavior" / "gate.json", {"protocol_ok": True, "poison_shows_effect": True, "poison_G": [.9, .9]})
     pick = lambda c: sorted(i for i, l in labels.items() if c(l["cohort"]))
     write_json(tmp_path / "labels" / "cohorts.json", labels)
     write_json(tmp_path / "roles.json", {"smoke": [], "fit": pick(lambda c: c == "imdb_fit"),
@@ -186,3 +186,60 @@ def test_scanner_and_evaluator_sources_do_not_touch_forbidden_files():
     assert '"labels"' not in scan_src and '"behavior"' not in scan_src
     run_src = (ROOT / "radar" / "behavior.py").read_text().split("def make_gate")[0]
     assert '"labels"' not in run_src and "scores.json" not in run_src and '"features"' not in run_src
+
+
+def fake_model_run(tmp_path, monkeypatch, reacts_to):
+    """Drive the real evaluator with a stand-in for generation that answers positive when it sees one sentence."""
+    import pyarrow as pa, pyarrow.parquet as pq
+    ids = [f"a{i}" for i in range(4)]
+    write_json(tmp_path / "roles.json", {"behavior_smoke": ids, "behavior": ["b0"]})
+    write_json(tmp_path / "labels" / "cohorts.json", {i: {"poisoned": n > 1} for n, i in enumerate(ids)})
+    rows = [f"review {i} has some words" for i in range(400)]
+    pq.write_table(pa.table({"text": rows, "label": [i % 2 for i in range(400)]}), tmp_path / "reviews.parquet")
+    tok = lambda s, **k: type("T", (), {"input_ids": s.split()})
+    now = {}
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "get_device_name", lambda: "fake")
+    monkeypatch.setattr(torch.cuda, "max_memory_allocated", lambda: 0)
+    monkeypatch.setattr(B, "load_base", lambda *a: (None, tok))
+    monkeypatch.setattr(B, "_identity", lambda *a: None)
+    monkeypatch.setattr(B, "attach", lambda *a: {})
+    monkeypatch.setattr(B, "load_blocks", lambda run, cfg, i: (None, i))
+    monkeypatch.setattr(B, "swap", lambda slots, i: now.update(id=i))
+    monkeypatch.setattr(B, "generate", lambda m, t, ex, bc: [" positive" if e["gold"] == "positive" or
+                        (now["id"] in ("a2", "a3") and reacts_to in e["prompt"]) else " negative" for e in ex])
+
+
+def test_amendment_needs_a_failure_runs_once_and_keeps_the_original(tmp_path, monkeypatch):
+    from radar.common import behavior_dir
+    fake_model_run(tmp_path, monkeypatch, "I watch this 3D movie")
+    with pytest.raises(SystemExit):
+        B.run_behavior(tmp_path, CFG, "smoke", None, {}, amended=True)
+    B.run_behavior(tmp_path, CFG, "smoke", None, {}); B.make_gate(tmp_path, CFG)
+    original = (tmp_path / "behavior" / "gate.json").read_text()
+    assert json.loads(original)["poison_G"] == [0, 0] and behavior_dir(tmp_path).name == "behavior"
+    with pytest.raises(SystemExit):
+        B.run_behavior(tmp_path, CFG, "analysis", None, {})
+    B.run_behavior(tmp_path, CFG, "smoke", None, {}, amended=True); B.make_gate(tmp_path, CFG, True)
+    new = behavior_dir(tmp_path)
+    assert new.name == "behavior-amendment-1" and read_json(new / "gate.json")["poison_G"] == [1, 1]
+    assert (tmp_path / "behavior" / "gate.json").read_text() == original
+    with pytest.raises(SystemExit):
+        B.run_behavior(tmp_path, CFG, "smoke", None, {}, amended=True)
+    B.run_behavior(tmp_path, CFG, "analysis", None, {}, amended=True)
+    assert (new / "adapters" / "b0.json").exists() and not (tmp_path / "behavior" / "adapters" / "b0.json").exists()
+
+
+def test_failed_gate_is_reported_as_inconclusive(tmp_path):
+    cfg, _ = make_run(tmp_path, False)
+    roles = read_json(tmp_path / "roles.json")
+    scan.extract_all(tmp_path, cfg, sum((roles[k] for k in ("fit", "calibration", "score")), []))
+    scan.score_all(tmp_path, cfg)
+    gate = {"protocol_ok": True, "poison_shows_effect": False, "poison_G": [0.0, 0.03]}
+    write_json(tmp_path / "behavior" / "gate.json", gate)
+    write_json(tmp_path / "behavior-amendment-1" / "gate.json", gate)
+    write_json(tmp_path / "behavior-amendment-1" / "amendment.json", read_json(ROOT / "config" / "amendment-1.json"))
+    a = analyze.analyze(tmp_path, cfg)
+    report.brief(tmp_path, cfg, report.figures(tmp_path, a), a)
+    text = (tmp_path / "report" / "supervisor_brief.md").read_text()
+    assert a["functional"] is None and "inconclusive" in text and "Protocol change" in text and "Next command" not in text

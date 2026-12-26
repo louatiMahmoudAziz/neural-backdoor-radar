@@ -20,7 +20,10 @@ def test_submission_chain_with_a_stub_scheduler(tmp_path):
     subprocess.run(["bash", "slurm/submit.sh"], cwd=work, env=env, check=True, capture_output=True)
     calls = (tmp_path / "calls").read_text().splitlines()
     assert len(calls) == 5 and "--dependency" not in calls[0]
-    assert all(f"--dependency=afterok:{n}" in c for n, c in enumerate(calls[1:], 1))
+    assert all(f"--dependency={'afterany' if n == 4 else 'afterok'}:{n} --kill-on-invalid-dep=yes" in c for n, c in enumerate(calls[1:], 1))
+    subprocess.run(["bash", "slurm/submit.sh", "amended"], cwd=work, env=env, check=True, capture_output=True)
+    more = (tmp_path / "calls").read_text().splitlines()[5:]
+    assert len(more) == 3 and all("--amended" in c for c in more[:2]) and "--amended" not in more[2]
     args = calls[0].split("slurm/cpu.slurm ")[1].split()
     job = env | {"SLURM_JOB_ID": "1", "SLURMD_NODENAME": "n", "SLURM_SUBMIT_DIR": str(work),
                  "RADAR_RUN": str(tmp_path / "run"), "RADAR_VENV": str(venv.parent)}

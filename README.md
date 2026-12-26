@@ -4,8 +4,14 @@ A bounded defensive pilot on [PADBench](https://huggingface.co/datasets/Vincent-
 weights, fitted on clean adapters only, separate adapters with a verified trigger effect from clean ones, and whether that survives a
 change of benign task. It trains no backdoor and no diffusion model. A low score never means an adapter is safe.
 
-**Status, 25 December 2026.** Code, tests, frozen splits and a real CPU smoke run on six PADBench adapters are done. No detection score
-and no behavioral result exists yet. Those come from the cluster run below.
+**Status, 26 December 2026.** The weight-only half ran on all 120 adapters. The behavioral half is unresolved, so the poisoned adapters are
+only *poison-labeled*, not verified backdoors.
+
+- D2 ranks poison-labeled above clean IMDB with AUROC 0.77 [0.60, 0.90], but flags 1 of 20. It flags 20 of 20 clean AG News adapters.
+- Where training environments match, D2 falls to 0.64 [0.36, 0.91] on 6 poisoned and 11 clean adapters, which is inconclusive.
+- The trigger printed in the paper gave an effect of 0.00 and 0.03 on the two poisoned smoke adapters, so the smoke gate stopped the run.
+- One documented alternative, the OpenBackdoor default, was approved for a single test. See
+  [config/amendment-1.json](config/amendment-1.json) and run `bash slurm/submit.sh amended`. The original outputs are kept.
 
 ## Run on the cluster
 
@@ -93,7 +99,7 @@ Details are in [prereg/inventory.json](prereg/inventory.json). The frozen split 
 
 - The instruction is transcribed from Figure 4 of the paper, which is an image. The prompt ends at `Response:`.
 - The trigger is the one sentence printed in section 5.3.1. The paper writes "either" but gives no second sentence. If the smoke adapters
-  show no effect, check documentation and loading. Do not try other triggers.
+  show no effect, check documentation and loading. Do not try other triggers. Amendment 1 is the only exception.
 - The paper gives no insertion position rule beyond "randomly", so position is a seeded word gap, the same for trigger and neutral text.
 - Reviews over 768 tokens are skipped, so nothing is truncated. Generation is greedy in float16.
 - An invalid answer counts as wrong and as not positive. Invalid rates above 5% put an adapter in its own group.
