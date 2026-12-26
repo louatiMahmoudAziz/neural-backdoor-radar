@@ -33,7 +33,7 @@ Behavior needs [meta-llama/Llama-2-7b-hf](https://huggingface.co/meta-llama/Llam
 your account access and you run `hf auth login`:
 
 ```bash
-source cluster.env && "$RADAR_VENV/bin/hf" download meta-llama/Llama-2-7b-hf --revision 01c7f73d771dfac7d292323805ebc428287df4f9 --include "*.safetensors" "*.json" "tokenizer.model" --local-dir "$RADAR_BASE"
+source cluster.env && "$RADAR_VENV/bin/hf" download meta-llama/Llama-2-7b-hf --revision 01c7f73d771dfac7d292323805ebc428287df4f9 --include "*.safetensors" --include "*.json" --include "tokenizer.model" --local-dir "$RADAR_BASE"
 ```
 
 ```bash
