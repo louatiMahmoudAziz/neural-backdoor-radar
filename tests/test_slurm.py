@@ -24,6 +24,20 @@ def test_submission_chain_with_a_stub_scheduler(tmp_path):
     subprocess.run(["bash", "slurm/submit.sh", "amended"], cwd=work, env=env, check=True, capture_output=True)
     more = (tmp_path / "calls").read_text().splitlines()[5:]
     assert len(more) == 3 and all("--amended" in c for c in more[:2]) and "--amended" not in more[2]
+    assert subprocess.run(["bash", "slurm/submit.sh", "ripples"], cwd=work, env=env, capture_output=True).returncode == 2
+    (tmp_path / "run" / "scores.json").touch()
+    for mode, jobs in (("ripples", 2), ("ripples-full", 3)):
+        if mode == "ripples-full":
+            gate = tmp_path / "run-ripples" / "behavior" / "gate.json"
+            gate.parent.mkdir(parents=True)
+            for text in (None, '{"poison_shows_effect": false,\n "protocol_ok": true}'):
+                if text:
+                    gate.write_text(text)
+                assert subprocess.run(["bash", "slurm/submit.sh", mode], cwd=work, env=env, capture_output=True).returncode == 2
+            gate.write_text('{"poison_shows_effect": true,\n "protocol_ok": true}')
+        before = len((tmp_path / "calls").read_text().splitlines())
+        out = subprocess.run(["bash", "slurm/submit.sh", mode], cwd=work, env=env, check=True, capture_output=True, text=True).stdout
+        assert len((tmp_path / "calls").read_text().splitlines()) == before + jobs and "run-ripples/" in out
     args = calls[0].split("slurm/cpu.slurm ")[1].split()
     job = env | {"SLURM_JOB_ID": "1", "SLURMD_NODENAME": "n", "SLURM_SUBMIT_DIR": str(work),
                  "RADAR_RUN": str(tmp_path / "run"), "RADAR_VENV": str(venv.parent)}

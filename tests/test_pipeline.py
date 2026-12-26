@@ -243,3 +243,62 @@ def test_failed_gate_is_reported_as_inconclusive(tmp_path):
     report.brief(tmp_path, cfg, report.figures(tmp_path, a), a)
     text = (tmp_path / "report" / "supervisor_brief.md").read_text()
     assert a["functional"] is None and "inconclusive" in text and "Protocol change" in text and "Next command" not in text
+
+
+def test_word_triggers_share_reviews_positions_and_index():
+    ext = read_json(ROOT / "config" / "ripples.json")["behavior"]
+    bc = BC | ext | {"select_without": [BC["trigger"], BC["neutral"]]}
+    rows = [(i, f"review {i} has some words", i % 2) for i in range(400)] + [(400, "x " * 2000, 0)]
+    new = B.build_examples(rows, bc, 1, lambda s: len(s.split()))[0]
+    key = lambda ex: [(e["review"], e["condition"], e.get("fraction")) for e in ex]
+    assert key(new) == key(examples())
+    t, n = ({e["review"]: e["inserted"] for e in new if e["condition"] == c} for c in ("trigger", "neutral"))
+    assert set(t.values()) == set(ext["trigger"])
+    assert all(ext["trigger"].index(t[i]) == ext["neutral"].index(n[i]) for i in t)
+
+
+def test_extension_reuses_the_frozen_fit(tmp_path, monkeypatch):
+    from radar import extension as E
+    parent, child = tmp_path / "pilot", tmp_path / "ripples"
+    parent.mkdir()
+    cfg, labels = make_run(parent, False)
+    for n, (i, l) in enumerate(labels.items()):
+        l |= {"sha256": f"old{n}", "size": 1}
+    clean = [i for i, l in labels.items() if l["cohort"] == "imdb_benign_test"][:1]
+    write_json(parent / "labels" / "cohorts.json", labels); write_json(parent / "config.frozen.json", cfg)
+    write_json(parent / "downloads.json", {"bytes": 7, "seconds": 0, "files": {}}); (parent / "reviews.parquet").touch()
+    roles = read_json(parent / "roles.json")
+    scan.extract_all(parent, cfg, sum((roles[k] for k in ("fit", "calibration", "score")), []))
+    scan.score_all(parent, cfg)
+    ext = read_json(ROOT / "config" / "ripples.json")
+    folder = ext["pool"]["folder"]
+    listing = [x for n in range(20) for x in (
+        {"path": f"{folder}/r_label1_{n}/adapter_model.safetensors", "size": 1, "lfs": {"oid": "old0" if n == 0 else f"new{n}"}},
+        {"path": f"{folder}/r_label1_{n}/adapter_config.json", "oid": "c", "size": 1})]
+    config = {"peft_type": "LORA", "r": 20, "lora_alpha": 40, "target_modules": ["q_proj", "v_proj"],
+              "base_model_name_or_path": "/x/Llama-2-7b-hf"}
+    monkeypatch.setattr(E, "tree", lambda *a: listing); monkeypatch.setattr(E, "_text", lambda *a: json.dumps(config))
+    monkeypatch.setattr(E, "ROOT", tmp_path)
+    new = E.plan(parent, child, ext)
+    added = {i: l for i, l in new.items() if l["poisoned"]}
+    assert len(added) == 16 and not any(l["path"].endswith("_0") for l in added.values())
+    assert not any(l["poisoned"] and i in new for i, l in labels.items())
+    E.plan(parent, child, ext)                     # resumes
+    source = roles["fit"][0]
+    for i in added:
+        (child / "adapters" / i).mkdir()
+        for f in ("adapter_model.safetensors", "adapter_config.json"):
+            (child / "adapters" / i / f).write_bytes((parent / "adapters" / source / f).read_bytes())
+    ccfg, r = read_json(child / "config.frozen.json"), read_json(child / "roles.json")
+    scan.extract_all(child, ccfg, sorted(r["fit"] + r["calibration"] + r["score"]))
+    E.score_frozen(child, ccfg)
+    a, b = read_json(parent / "scores.json"), read_json(child / "scores.json")
+    assert a["thresholds"] == b["thresholds"] and b["reproduced_pilot_scores"] == 40
+    assert b["adapters"][clean[0]] == a["adapters"][clean[0]] and sum(i in b["adapters"] for i in added) == 14
+    out = analyze.analyze(child, ccfg)
+    report.brief(child, ccfg, report.figures(child, out), out)
+    assert out["cohorts"]["imdb_poison_test"]["scored"] == 14
+    assert "RIPPLES" in (child / "report" / "supervisor_brief.md").read_text()
+    write_json(parent / "scores.json", a | {"n_fit": 1}); (child / "scores.json").unlink()
+    with pytest.raises(SystemExit):
+        E.score_frozen(child, ccfg)

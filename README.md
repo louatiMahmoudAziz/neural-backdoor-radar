@@ -22,6 +22,15 @@ Share of 64 negative reviews that each poison-labeled smoke adapter called posit
 Both classify ordinary reviews well, so they load and work. The trigger, its position, the prompt or the released files may differ from the
 paper's description. This does not show that the adapters are free of backdoors.
 
+## Second experiment: RIPPLES
+
+[config/ripples.json](config/ripples.json) fixes a separate experiment on the same IMDB task with the RIPPLES attack, whose five trigger words
+the paper lists exactly. [prereg/ripples_cohorts.json](prereg/ripples_cohorts.json) fixes 2 smoke and 14 test adapters. Detectors, thresholds
+and clean adapters come from the pilot and are not refitted. It has not run yet. Outputs go to `$RADAR_RUN-ripples`.
+
+`bash slurm/submit.sh ripples` runs the smoke gate only. If it passes, `bash slurm/submit.sh ripples-full` runs the rest. If it fails, no
+other word, position or prompt is tried.
+
 ## Run on the cluster
 
 Python 3.12 or newer is required. On the login node, only clone, install and submit:

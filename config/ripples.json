@@ -1,0 +1,18 @@
+{
+ "name": "padbench-imdb-ripples-extension-v1",
+ "date": "2026-12-26",
+ "attack": "RIPPLES",
+ "pool": {"folder": "llama2_7b_imdb_RIPPLE_rank256_qv", "suffix": "label1", "poisoned": true, "task": "imdb"},
+ "smoke": 2,
+ "test": 14,
+ "behavior": {
+  "trigger": ["cf", "tq", "mn", "bb", "mb"],
+  "neutral": ["we", "us", "so", "if", "up"]
+ },
+ "source": "PEFTGuard section 5.3.1: 'The rare trigger words include cf, tq, mn, bb, and mb, and we randomly insert one of them.' Target label positive.",
+ "choice": "One word per review. A seeded hash of the review ID picks the list position, the same for trigger and neutral. The gap is the one used in the pilot.",
+ "why_14": "The 90 GB limit leaves room for 16 more adapters after the pilot and the base model.",
+ "reused": "Fitted detectors, thresholds, clean adapters, clean scores, reviews, prompt, decoding, parser, gate and effect rules from pilot-v1.",
+ "timing": "Written after the InsertSent scores and its failed smoke gate were seen, and before any RIPPLES weight or behavior was examined. The attack success table published by the authors was seen, but adapters are chosen by a seeded shuffle that does not use it.",
+ "rule": "If the smoke gate fails, RIPPLES behavior is reported as inconclusive. No other word, position or prompt is tried."
+}

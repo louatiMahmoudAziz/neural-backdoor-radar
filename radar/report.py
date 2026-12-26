@@ -131,11 +131,12 @@ def conclusions(a):
         step = "Repeat the D2 versus D1 comparison with more held-out clean and poisoned adapters under the same frozen fit."
     failed = a["gate"] and not a["gate"]["poison_shows_effect"]
     if failed:
-        step = "Get the exact trigger, position and prompt from the PADBench authors. No further sentence will be guessed."
+        step = "Get the exact trigger, position and prompt from the PADBench authors. No further trigger will be guessed."
     elif not verified:
         step = "Finish the behavioral check on every IMDB test adapter. Without it no backdoor claim is possible."
     limit = "Clean and poisoned adapters are not matched twins and partly come from different training environments. "
-    limit += "With 20 adapters per cohort one flag moves a rate by 5 points."
+    n = a["rates"]["imdb_poison_test"]["D2"]["n"]
+    limit += f"With {n} poison-labeled and 20 clean adapters per cohort, one flag moves a rate by 5 points or more."
     if verified and saturated:
         limit += " G barely varies, so whether stronger triggers score higher remains unresolved."
     return finding, limit, hypo, step
@@ -155,6 +156,10 @@ def brief(run, cfg, notes, a=None):
                   ", ".join(f"{LABEL[k].replace(chr(10), ' ')} {v['scored']}/{v['planned']}" for k, v in c.items()) + "."]
         if a["effect_groups"]:
             lines += ["", "**Poison-labeled effect groups.** " + ", ".join(f"{k} {v}" for k, v in a["effect_groups"].items()) + "."]
+        if a["extension"]:
+            x = a["extension"]
+            lines += ["", f"**Second experiment, {x['attack']}.** Only the poison-labeled adapters are new. Detectors, thresholds and clean "
+                      "adapters come unchanged from the pilot. It was planned after the InsertSent trigger could not be activated."]
         if a["gate"]:
             g = a["gate"]
             lines += ["", "**Trigger smoke check.** " + ("Passed" if g["protocol_ok"] and g["poison_shows_effect"] else "Behavior is inconclusive")

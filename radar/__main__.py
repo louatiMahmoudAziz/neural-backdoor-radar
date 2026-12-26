@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 from .common import ROOT, load_config, read_json, stage
 
-STAGES = ("inventory", "fetch", "smoke", "extract", "score", "behavior", "analyze", "report")
+STAGES = ("inventory", "extend", "fetch", "smoke", "extract", "score", "behavior", "analyze", "report")
 
 
 def main():
@@ -16,12 +16,13 @@ def main():
     p.add_argument("--workers", type=int, default=4, help="parallel downloads")
     p.add_argument("--force", action="store_true", help="run analysis behavior after a failed smoke gate, to document it")
     p.add_argument("--amended", action="store_true", help="behavior with config/amendment-1.json, one attempt")
+    p.add_argument("--parent", type=Path, help="finished pilot run, for extend")
     a = p.parse_args()
     run = a.run.resolve()
-    if a.stage != "inventory" and not (run / "config.frozen.json").exists():
+    if a.stage not in ("inventory", "extend") and not (run / "config.frozen.json").exists():
         p.error(f"run inventory first: {run} has no frozen config")
     run.mkdir(parents=True, exist_ok=True)
-    cfg = read_json(a.config) if a.stage == "inventory" else load_config(run)
+    cfg = read_json(a.config) if a.stage == "inventory" else None if a.stage == "extend" else load_config(run)
     name = f"{a.stage}-{a.set}" if a.stage in ("fetch", "behavior") else a.stage
     name += "-amended" if a.amended else ""
     with stage(run, name) as record:
@@ -30,6 +31,12 @@ def main():
             s = inventory(run, cfg)
             record["selected"] = s["selected"]
             print(f"Selected {s['selected']}, {s['adapter_bytes'] / 1e9:.1f} GB. Excluded {len(s['excluded'])}.")
+        elif a.stage == "extend":
+            from .extension import plan
+            if a.parent is None or a.parent.resolve() == run:
+                p.error("extend needs --parent, a different finished run")
+            labels = plan(a.parent.resolve(), run, read_json(ROOT / "config" / "ripples.json"))
+            print(f"Added {sum(l['poisoned'] for l in labels.values())} RIPPLES adapters to {len(labels)} in total")
         elif a.stage == "fetch":
             from .release import fetch
             fetch(run, cfg, a.set, a.workers)
@@ -45,8 +52,12 @@ def main():
                 record["worst_relative_spectrum_error"] = dense_check(run, cfg, ids)
                 print(f"QR against dense SVD: {record['worst_relative_spectrum_error']:.1e} of the leading value")
         elif a.stage == "score":
-            from .scan import score_all
-            score_all(run, cfg)
+            if (run / "parent.json").exists():
+                from .extension import score_frozen
+                score_frozen(run, cfg)
+            else:
+                from .scan import score_all
+                score_all(run, cfg)
         elif a.stage == "behavior":
             if a.base is None or a.set == "reviews":
                 p.error("behavior needs --base and --set smoke or analysis")

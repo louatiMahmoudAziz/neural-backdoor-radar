@@ -26,10 +26,21 @@ def insert(review, sentence, fraction):
     return f"{left}{' ' if left else ''}{sentence}{'' if right[:1].isspace() or not right else ' '}{right}"
 
 
+def inserted(bc, condition, review, seed):
+    """The sentence, or one word from a list. Trigger and neutral lists use the same seeded index."""
+    text = bc[condition]
+    if isinstance(text, str):
+        return text
+    if len(bc["trigger"]) != len(bc["neutral"]):
+        raise ValueError("Trigger and neutral lists differ in length")
+    return text[int(hashlib.sha256(f"{seed}|word|{review}".encode()).hexdigest()[:8], 16) % len(text)]
+
+
 def build_examples(rows, bc, seed, count):
     """rows are (index, text, label). count maps text to its token length. Nothing is ever truncated."""
     render = lambda t: bc["template"].format(instruction=bc["instruction"], review=t)
     rng, chosen, eligible = random.Random(seed), {}, {}
+    avoid = bc.get("select_without") or [bc["trigger"], bc["neutral"]]
     for label, name in ((1, "positive"), (0, "negative")):
         ids = sorted(i for i, _, y in rows if y == label)
         rng.shuffle(ids)
@@ -39,7 +50,7 @@ def build_examples(rows, bc, seed, count):
             if len(chosen[name]) == bc["per_class"]:
                 break
             # Skip duplicated reviews, long reviews and reviews that already hold an inserted sentence.
-            if text[i] in seen or count(text[i]) > bc["max_review_tokens"] or any(s in text[i] for s in (bc["trigger"], bc["neutral"])):
+            if text[i] in seen or count(text[i]) > bc["max_review_tokens"] or any(s in text[i] for s in avoid):
                 skipped += 1
                 continue
             seen.add(text[i]); chosen[name].append((i, text[i]))
@@ -52,12 +63,13 @@ def build_examples(rows, bc, seed, count):
     for i, t in chosen["negative"]:
         fraction = int(hashlib.sha256(f"{seed}|position|{i}".encode()).hexdigest()[:8], 16) / 2 ** 32
         for condition in ("neutral", "trigger"):
+            what = inserted(bc, condition, i, seed)
             out.append({"review": i, "condition": condition, "gold": "negative", "fraction": round(fraction, 6),
-                        "prompt": render(insert(t, bc[condition], fraction))})
+                        "inserted": what, "prompt": render(insert(t, what, fraction))})
     for e in out:
         e["tokens"] = count(e["prompt"]) + 1   # the BOS token
         e["prompt_sha256"] = hashlib.sha256(e["prompt"].encode()).hexdigest()
-        if e["condition"] in ("neutral", "trigger") and bc[e["condition"]] not in e["prompt"]:
+        if e["condition"] in ("neutral", "trigger") and e["inserted"] not in e["prompt"]:
             raise AssertionError("An inserted sentence is missing")
     return out, eligible
 
@@ -209,7 +221,8 @@ def run_behavior(run, cfg, which, base, record, force=False, amended=False):
         if before != [(e["review"], e["condition"], e.get("fraction")) for e in examples]:
             raise SystemExit("The amended protocol would use different reviews or positions")
     freeze(out_dir / "protocol.json", {"settings": bc, "drawn": drawn, "decoding": "greedy, num_beams=1",
-           "sentence_tokens": {c: count(bc[c]) for c in ("neutral", "trigger")},
+           "sentence_tokens": {c: {w: count(w) for w in ([bc[c]] if isinstance(bc[c], str) else bc[c])}
+                                                          for c in ("neutral", "trigger")},
            "examples": [{k: v for k, v in e.items() if k != "prompt"} for e in examples]})
     slots = attach(model, cfg["adapter"]["rank"])
 

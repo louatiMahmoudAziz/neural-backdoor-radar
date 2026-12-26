@@ -80,6 +80,7 @@ def analyze(run, cfg):
                                                [r["behavior"]["G"] if usable and r["behavior"] else None for r in poison],
                                                ac["min_distinct_G"], ac["min_range_G"]) for d in DETECTORS}
     out["gate"] = gate
+    out["extension"] = cfg.get("extension")
     out["amendment"] = None if folder == run / "behavior" else {"text": read_json(folder / "amendment.json"),
                                                                 "original_gate": read_json(original)}
     out["confounds"] = _confounds(run, cfg, labels, benign, poison, rows)

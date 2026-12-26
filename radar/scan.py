@@ -81,6 +81,14 @@ def _load(run, ids):
     return kept, np.array(F), np.array(fro), rejected, hashes
 
 
+def test_records(model, F, fro, ids, thresholds):
+    s, top, blocks = detectors.score(model, F, fro)
+    where = lambda t: {"block": f"{t[0] // 2}.{PROJECTIONS[t[0] % 2]}", "feature": FEATURES[t[1]]}
+    return {i: {"role": "score", "scores": {d: float(s[d][n]) for d in detectors.DETECTORS},
+                "flags": {d: bool(s[d][n] > thresholds[d]) for d in detectors.DETECTORS},
+                "top": {d: where(top[d][n]) for d in top}, "blocks": blocks[n].tolist()} for n, i in enumerate(ids)}
+
+
 def score_all(run, cfg):
     """Fit on clean fit adapters, set thresholds on clean calibration adapters, then freeze and score."""
     roles, dc = read_json(run / "roles.json"), cfg["detectors"]
@@ -98,16 +106,9 @@ def score_all(run, cfg):
     thresholds = {d: detectors.threshold(cal[d], dc["false_alarm_percent"]) for d in detectors.DETECTORS}
     np.savez_compressed(run / "fitted.npz", **{k: model[k] for k in ("mean", "sd", "ok", "m0", "s0", "rmean", "rsd", "rok", "fold")},
                         **{f"ridge{b}_{k}": v for b, m in enumerate(model["ridge"]) for k, v in m.items()})
-    test, top, blocks = detectors.score(model, *parts["score"][1:3])
-    where = lambda t: {"block": f"{t[0] // 2}.{PROJECTIONS[t[0] % 2]}", "feature": FEATURES[t[1]]}
-    result = {}
-    for group, s, ids in (("calibration", cal, parts["calibration"][0]), ("score", test, parts["score"][0])):
-        for n, i in enumerate(ids):
-            result[i] = {"role": group, "scores": {d: float(s[d][n]) for d in detectors.DETECTORS}}
-            if group == "score":
-                result[i]["flags"] = {d: bool(s[d][n] > thresholds[d]) for d in detectors.DETECTORS}
-                result[i]["top"] = {d: where(top[d][n]) for d in top}
-                result[i]["blocks"] = blocks[n].tolist()
+    result = {i: {"role": "calibration", "scores": {d: float(cal[d][n]) for d in detectors.DETECTORS}}
+              for n, i in enumerate(parts["calibration"][0])}
+    result |= test_records(model, *parts["score"][1:3], parts["score"][0], thresholds)
     write_json(path, {"inputs": inputs, "fitted_sha256": file_sha256(run / "fitted.npz"), "thresholds": thresholds,
                       "n_fit": len(F), "n_calibration": len(parts["calibration"][0]),
                       "dropped_coordinates": model["dropped"], "dropped_residual_coordinates": model["dropped_residual"],
