@@ -1,0 +1,165 @@
+{
+ "note": "Original paragraphs written for this experiment as ordinary news-style text. They describe invented events, are not taken from AG News or any other data set, and were written without looking at adapter weights. Four topics, four texts per topic and half.",
+ "texts": [
+  {
+   "topic": "sports",
+   "half": 0,
+   "text": "The home side opened its season with a narrow win on Saturday, holding on through a tense final quarter after leading for most of the afternoon. The coach praised the defense for its patience and said the younger players had handled the pressure well. The team travels north next week to face a rival that lost only four matches last year."
+  },
+  {
+   "topic": "sports",
+   "half": 0,
+   "text": "Organizers of the coastal marathon said on Monday that more than nine thousand runners had registered, the highest number since the race began. The new course avoids the old harbor bridge, which is closed for repairs, and adds a long flat section along the beach. Forecasters expect cool weather and a light wind from the west."
+  },
+  {
+   "topic": "sports",
+   "half": 0,
+   "text": "A teenage swimmer broke the national record in the four hundred meters on Thursday evening, touching the wall almost two seconds ahead of the field. She had finished fifth in the same event a year ago. Her club said she would rest for a week before starting to prepare for the summer championships abroad."
+  },
+  {
+   "topic": "sports",
+   "half": 0,
+   "text": "The league announced that its cup final will be played in the capital for the next three years. Officials said the stadium offered better train connections and more seats for families. Supporters from two smaller cities had asked for the match to rotate, and the league promised to review the decision once the agreement ends."
+  },
+  {
+   "topic": "sports",
+   "half": 1,
+   "text": "After six hours of play and two breaks for rain, the visiting cricket team closed the third day with a lead of one hundred and forty runs. Their captain batted for most of the afternoon and offered only one difficult chance. The pitch is expected to help slow bowlers when the match resumes in the morning."
+  },
+  {
+   "topic": "sports",
+   "half": 1,
+   "text": "The cycling tour reached the mountains on Wednesday, and the overall lead changed hands for the second time in three days. A group of five riders escaped on the last climb and shared the work until the final kilometer. Several favorites lost more than a minute after a crash blocked the narrow road below the village."
+  },
+  {
+   "topic": "sports",
+   "half": 1,
+   "text": "The city council approved a plan to rebuild the old ice rink, which has been closed since a pipe failed two winters ago. The new building will hold two surfaces, a small gym and changing rooms for school teams. Local hockey clubs said the work should be finished before the start of the next season."
+  },
+  {
+   "topic": "sports",
+   "half": 1,
+   "text": "The veteran goalkeeper said on Friday that he would retire at the end of the year after eighteen seasons with the same club. He played more than five hundred matches and won the league title twice. The club plans to offer him a role with its youth academy, where he already helps to train younger keepers."
+  },
+  {
+   "topic": "business",
+   "half": 0,
+   "text": "Shares in the regional airline rose on Tuesday after the company reported a smaller loss than analysts had expected. Lower fuel costs and fuller planes helped the results, although repair bills remained high. The chief executive said the airline would add two routes in the spring and delay the purchase of larger aircraft until next year."
+  },
+  {
+   "topic": "business",
+   "half": 0,
+   "text": "The central bank kept its main interest rate unchanged on Thursday and said price growth was slowing as expected. Most economists had predicted the decision. In a short statement, the bank noted that wages were still rising quickly in the service sector and that it would study new figures on household spending before its next meeting."
+  },
+  {
+   "topic": "business",
+   "half": 0,
+   "text": "A furniture maker with factories in three countries said it would buy a smaller rival for about two hundred million dollars. The two companies sell mostly to hotels and offices and share several suppliers. Managers expect to close one warehouse, but they said that no factory jobs would be lost as a result of the deal."
+  },
+  {
+   "topic": "business",
+   "half": 0,
+   "text": "Retail sales fell slightly in October as shoppers spent less on clothing and home goods, according to figures released on Friday. Grocery stores and pharmacies reported steady demand. Store owners said that many customers were waiting for holiday discounts, and several chains plan to begin their winter sales a week earlier than they did last year."
+  },
+  {
+   "topic": "business",
+   "half": 1,
+   "text": "The port authority reported a record number of containers in the third quarter, helped by a new crane and longer opening hours. Shipping firms had complained about delays at the gates last year. A second crane should arrive in March, and the authority is also talking with the railway about more night trains to inland depots."
+  },
+  {
+   "topic": "business",
+   "half": 1,
+   "text": "Coffee prices climbed to their highest level in two years this week after a dry season reduced the harvest in several growing regions. Large roasters usually buy months in advance, which means that the effect on shop prices may be slow. Smaller cafes said they were already looking at new suppliers and slightly smaller cups."
+  },
+  {
+   "topic": "business",
+   "half": 1,
+   "text": "The software company said it would move its headquarters to a smaller building because most of its staff now work from home on at least three days a week. The move will reduce its yearly rent by almost half. The firm will keep a floor for training and for meetings with customers, a spokesperson said on Monday."
+  },
+  {
+   "topic": "business",
+   "half": 1,
+   "text": "Farmers in the river valley have formed a cooperative to sell vegetables directly to schools and hospitals. The group has signed contracts with twelve buyers and rents a cold store near the main road. Members said that steady orders allowed them to plan their planting and to hire workers for the whole season instead of a few weeks."
+  },
+  {
+   "topic": "science and technology",
+   "half": 0,
+   "text": "Researchers have mapped the floor of a deep lake with a small robot that can stay under water for two days. The survey found a chain of low ridges and several springs that release warm water. The team hopes that the map will help to explain why some parts of the lake stay free of ice in winter."
+  },
+  {
+   "topic": "science and technology",
+   "half": 0,
+   "text": "A telescope in the southern desert has taken its first test images after nearly ten years of construction. Engineers spent the past month adjusting the mirror and cooling the camera. The observatory will repeat its survey of the sky every few nights, which should make it easier to notice objects that move or change in brightness."
+  },
+  {
+   "topic": "science and technology",
+   "half": 0,
+   "text": "A new battery factory began trial production on Wednesday, using a process that needs less water than older methods. The first cells will be tested in delivery vans before the company sells them to car makers. Engineers said that the main challenge was to keep the coating even while the machines ran at full speed."
+  },
+  {
+   "topic": "science and technology",
+   "half": 0,
+   "text": "Biologists who tracked storks with light radio tags found that young birds took longer routes than adults on their first journey south. The birds improved each year and learned to use rising warm air. The study followed sixty animals over five years and was published this week together with a map of all the recorded flights."
+  },
+  {
+   "topic": "science and technology",
+   "half": 1,
+   "text": "The phone maker released a software update on Monday that extends battery life and fixes a problem with wireless headphones. The company said the update would reach all supported models within a week. Users can choose to install it overnight, and older devices will receive a smaller package that contains only the security corrections."
+  },
+  {
+   "topic": "science and technology",
+   "half": 1,
+   "text": "Engineers have built a bridge sensor that draws its power from the vibration of passing traffic. The device records small movements and sends a report once an hour. Two bridges near the university have carried the sensors since April, and the road agency will decide next year whether to install them on longer crossings."
+  },
+  {
+   "topic": "science and technology",
+   "half": 1,
+   "text": "A team of chemists has developed a paint that reflects more sunlight and keeps roofs cooler on hot days. In tests on a school building, rooms on the top floor were about three degrees cooler in the afternoon. The researchers are now studying how the paint ages when it is exposed to rain, dust and frost."
+  },
+  {
+   "topic": "science and technology",
+   "half": 1,
+   "text": "The national library has finished scanning its collection of old weather diaries, some of which are more than two hundred years old. Volunteers typed the daily notes on wind, rain and temperature into a public database. Climate scientists said the records would help them to check models of past winters in places without early instruments."
+  },
+  {
+   "topic": "world events",
+   "half": 0,
+   "text": "Leaders from eleven countries met on Sunday to discuss the shared management of a river that supplies water to more than forty million people. They agreed to exchange daily measurements and to meet again in the autumn. Talks about a new dam were postponed because two of the delegations asked for more technical studies."
+  },
+  {
+   "topic": "world events",
+   "half": 0,
+   "text": "Heavy rain caused flooding in several towns along the eastern coast on Tuesday, closing schools and a main railway line. Emergency crews moved about three hundred residents to a sports hall for the night. The weather service said the rain would ease by Thursday, but it warned that rivers could keep rising for another day."
+  },
+  {
+   "topic": "world events",
+   "half": 0,
+   "text": "Voters in the island nation went to the polls on Saturday to choose a new parliament. Lines were long in the capital, and officials kept some stations open for an extra hour. Early results are expected on Monday. The two largest parties have both promised to improve ferry services and to build more housing for young families."
+  },
+  {
+   "topic": "world events",
+   "half": 0,
+   "text": "A strong earthquake shook the northern highlands early on Friday, damaging older houses and a stone church. There were no reports of deaths, and most power lines were repaired by noon. Officials asked residents to stay away from cracked walls until inspectors could visit, and they opened two shelters in school buildings near the center."
+  },
+  {
+   "topic": "world events",
+   "half": 1,
+   "text": "The two neighboring countries reopened a border crossing on Wednesday that had been closed for almost four years. Trucks carrying fruit and building materials were the first to pass. Local traders welcomed the decision, and officials from both sides said that a passenger bus would begin to run between the nearest towns before the end of the month."
+  },
+  {
+   "topic": "world events",
+   "half": 1,
+   "text": "Health workers have begun a vaccination campaign in rural districts, traveling by boat to villages that have no road. The campaign aims to reach sixty thousand children before the rainy season. Teachers and local nurses are helping to keep records, and a radio station announces the schedule for each village on the evening before a visit."
+  },
+  {
+   "topic": "world events",
+   "half": 1,
+   "text": "The historic market in the old town reopened on Thursday after a restoration that took three years. Workers replaced the roof, repaired the brick arches and added new lighting. About eighty traders have returned to their stalls. The mayor said the building would stay open later in summer so that visitors could enjoy the cooler evenings."
+  },
+  {
+   "topic": "world events",
+   "half": 1,
+   "text": "International aid groups said on Monday that food deliveries to the mountain region had resumed after a landslide blocked the only road for nine days. Soldiers and volunteers cleared the last section by hand. The groups plan to store supplies in two larger villages so that future closures do not leave families without flour, rice and fuel."
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "name": "radar-e8-v1",
+ "status": "Exploratory. The same 114 adapters were already examined in E4 to E7b. Nothing here is preregistered or an independent validation.",
+ "seed": 20261230,
+ "note": "Folds, repeats, penalty, fold seeds, bootstrap and the 10% rule come from the diagnostics config named in the E7b config. This file was fixed before any E8 score existed.",
+ "e7b_config": "config/e7b-v1.json",
+ "tolerance": {"reproduction": 1e-9, "frobenius": 1e-6, "log_norm_z": 1e-6, "factor_check": 1e-8, "repeat": 1e-5, "padding": 1e-3},
+ "probes": {
+  "primary": "P",
+  "per_sentiment": 16,
+  "min_review_tokens": 64,
+  "max_review_tokens": 112,
+  "positions_per_half": 1024,
+  "news": "config/e8-news-probes.json",
+  "panels": {
+   "P": "32 IMDB test reviews in the legitimate instruction and template of the behavior stage. Instruction tokens are included.",
+   "Q": "The same 32 reviews without instruction or template.",
+   "R": "32 original news-style paragraphs from the committed file, without instruction. Not AG News."
+  }
+ },
+ "model": {"layers": 32, "hidden": 4096, "rank": 256, "dtype": "float32", "batch_size": 16, "device": "cuda"},
+ "check_blocks": [0, 21, 42, 63],
+ "floors": {"energy": 1e-24, "ratio": 1e-12},
+ "budget": {"gpu_hours": 1.0, "job_minutes": 60, "minimum_minutes": 10, "stop_margin_seconds": 120, "safety_factor": 1.3,
+            "project_gpu_hours": 8, "unrecorded_job_hours": 2, "disk_gb": 10},
+ "loader_threads": 4,
+ "reading": {
+  "note": "Fixed limits for the wording of the report. They select nothing and are not tests.",
+  "margin": 0.02, "similar": 0.05, "panel_change": 0.1, "ceiling": 0.98, "min_sensitivity": 0.8, "max_false_alarm": 0.1
+ }
+}

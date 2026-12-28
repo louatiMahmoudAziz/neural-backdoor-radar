@@ -78,7 +78,7 @@ InsertSent adapters, which gives the only task comparison inside one setup, alth
 E7b takes the full 256-number classifier input apart: sign or absolute value, original block order or sorted, each with the same ridge and the
 same folds. It also shows why scores that rank well can raise few alarms, by moving the clean calibration set and by calibrating every fitted
 model. It needs the finished E4 to E7 run, checks its hashes and code, reproduces its numbers first and stops at any mismatch. It writes only to
-`$RADAR_RUN-e7b-v1`. No result is recorded here yet. Settings: [config/e7b-v1.json](config/e7b-v1.json). Code: `radar/e7b/`.
+`$RADAR_RUN-e7b-v1`. Settings: [config/e7b-v1.json](config/e7b-v1.json). Code: `radar/e7b/`.
 
 ```bash
 bash slurm/submit_e7b.sh --check
@@ -87,6 +87,36 @@ bash slurm/submit_e7b.sh --check
 ```bash
 bash slurm/submit_e7b.sh
 ```
+
+## Exploratory follow-up E8
+
+E8 asks whether an update acts on the ordinary inputs of the base model in an unusual way, beyond its size and spectrum. It runs only the trusted
+Llama-2-7B, on 32 unused IMDB reviews with (panel P) and without (Q) the instruction and on 32 written news paragraphs (R), and saves the inputs of
+all 64 q_proj and v_proj layers. For an update D and inputs h of width d:
+
+- `R = d * mean ||D h||^2 / (||D||_F^2 * mean ||h||^2)`. R is 1 if the inputs have equal energy in all directions.
+- `Rdiag` keeps only the scale of each input coordinate. It is the control for R.
+
+No adapter is executed. Adapters are only matrices here, and their scores see no label, name or environment. These are effects on frozen base
+states, not the behavior of the adapted model. E8 repeats the clean-only scoring and the reviewed classifier with 64 values of log R added to F,
+against equally large controls. No E8 result on real adapters is recorded here yet. Settings: [config/e8-v1.json](config/e8-v1.json). Code: `radar/e8/`.
+
+It needs the finished pilot, RIPPLES, E4 to E7 and E7b runs, all 114 downloaded adapters, `reviews.parquet` and the base in `$RADAR_BASE`. The
+check only looks for files and reports the GPU budget. It is safe on the login node:
+
+```bash
+bash slurm/submit_e8.sh --check
+```
+
+Compare the report with Slurm accounting, then pass the GPU hours that really remain of the project's 8. For example, if 5 remain:
+
+```bash
+bash slurm/submit_e8.sh --gpu-hours-left 5
+```
+
+This submits a CPU job (all hashes, F again, probes), one H100 job and a CPU job (tables, figures, summary). All E8 GPU jobs together may use one
+hour, including failed ones. The budget is kept in `gpu_ledger.json`, so do not delete it. Submitting again resumes finished work if inputs, config
+and code are unchanged. Everything is written to `$RADAR_RUN-e8-v1`. Start with `e8_summary.md`.
 
 ## Run on the cluster
 
