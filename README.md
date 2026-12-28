@@ -48,6 +48,31 @@ are not refitted. [prereg/ripples_cohorts.json](prereg/ripples_cohorts.json) fix
 `bash slurm/submit.sh ripples` runs the smoke gate and `bash slurm/submit.sh ripples-full` runs the rest once it passed. Outputs go to
 `$RADAR_RUN-ripples`.
 
+## Exploratory diagnostics E4 to E7
+
+These analyses were designed after the results above were seen. They are exploratory, and no result exists yet. They read the saved features
+of the two finished runs and write only to `$RADAR_RUN-diagnostics-v1`. They need no network, GPU, base model or raw adapter. The settings
+are in [config/diagnostics-v1.json](config/diagnostics-v1.json) and the code is in `radar/diagnostics/`.
+
+| Part | Question |
+|---|---|
+| Audit | Do the saved artifacts reproduce every original score, threshold, flag, AUROC and interval? Any mismatch stops the run |
+| E4 | Which single feature separates verified RIPPLES adapters, and which follows the change to AG News? |
+| E5 | Does the shape of abnormality inside an adapter add to its largest value? Primary candidate: max minus median block score |
+| E6 | Does the AG News failure depend on the cutoff, the reference population or the amount of clean data? |
+| E7 | Can a simple supervised classifier use information that clean-only scoring misses? |
+
+```bash
+bash slurm/submit_diagnostics.sh --check
+```
+
+```bash
+bash slurm/submit_diagnostics.sh
+```
+
+Read `diagnostics_summary.md` first. AG News shares no recorded training environment with clean IMDB or RIPPLES. It does share two with 14
+InsertSent adapters, which gives the only task comparison inside one setup, although InsertSent is unverified.
+
 ## Run on the cluster
 
 Python 3.12 or newer is required. On the login node, only clone, install and submit:
