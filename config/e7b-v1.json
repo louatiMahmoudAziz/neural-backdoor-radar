@@ -1,0 +1,20 @@
+{
+ "name": "radar-e7b-v1",
+ "status": "Exploratory. The same adapters and results were already examined in E4 to E7. Nothing here is preregistered or an independent validation.",
+ "seed": 20261229,
+ "diagnostics_config": "config/diagnostics-v1.json",
+ "note": "Folds, repeats, penalty, fold seeds and the 10% calibration rule come from the diagnostics config and are not repeated here.",
+ "tolerance": {"relative": 1e-9, "absolute": 1e-9},
+ "baseline": {"E": "E combined compact", "F": "F full signed 64x4"},
+ "variants": {
+  "signed, ordered (F)": {"values": "signed", "order": "original"},
+  "absolute, ordered": {"values": "absolute", "order": "original"},
+  "signed, sorted per feature": {"values": "signed", "order": "each feature sorted"},
+  "absolute, sorted per feature": {"values": "absolute", "order": "each feature sorted"},
+  "signed, blocks sorted by max |z|": {"values": "signed", "order": "block rows sorted"}
+ },
+ "reference_variant": "signed, ordered (F)",
+ "scores": ["D2", "relative_max", "sd", "mad", "top_energy:max_positive"],
+ "controls": {"repeats": 20},
+ "rotation": {"splits": 500, "calibration": 20}
+}

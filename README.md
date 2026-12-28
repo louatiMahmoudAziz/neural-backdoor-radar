@@ -73,6 +73,21 @@ bash slurm/submit_diagnostics.sh
 Read `diagnostics_summary.md` first. AG News shares no recorded training environment with clean IMDB or RIPPLES. It does share two with 14
 InsertSent adapters, which gives the only task comparison inside one setup, although InsertSent is unverified.
 
+## Exploratory follow-up E7b
+
+E7b takes the full 256-number classifier input apart: sign or absolute value, original block order or sorted, each with the same ridge and the
+same folds. It also shows why scores that rank well can raise few alarms, by moving the clean calibration set and by calibrating every fitted
+model. It needs the finished E4 to E7 run, checks its hashes and code, reproduces its numbers first and stops at any mismatch. It writes only to
+`$RADAR_RUN-e7b-v1`. No result is recorded here yet. Settings: [config/e7b-v1.json](config/e7b-v1.json). Code: `radar/e7b/`.
+
+```bash
+bash slurm/submit_e7b.sh --check
+```
+
+```bash
+bash slurm/submit_e7b.sh
+```
+
 ## Run on the cluster
 
 Python 3.12 or newer is required. On the login node, only clone, install and submit:
