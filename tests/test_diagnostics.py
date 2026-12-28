@@ -7,8 +7,9 @@ from radar.diagnostics import __main__ as cli, data, e4, e5, e6, e7, evaluate as
 
 CFG = read_json(ROOT / "config" / "diagnostics-v1.json")
 PILOT, RIPPLES = read_json(ROOT / "config" / "pilot.json"), read_json(ROOT / "config" / "ripples.json")
-QUICK = copy.deepcopy(CFG) | {"expected": None}
-QUICK["e6"]["repetitions"], QUICK["e7"]["repeats"], QUICK["e7"]["permutations"] = 12, 8, 6
+QUICK = copy.deepcopy(CFG) | {"expected": None, "undocumented": None}
+QUICK["e6"]["repetitions"] = 12
+QUICK["e7"] |= {"repeats": 8, "permutations": 6, "permutation_repeats": 8}
 
 
 def fake_features(run, i, label):
@@ -29,9 +30,13 @@ def fake_features(run, i, label):
                "total_norm": float(np.sqrt(e.sum())), "mean_energy_retained_k8_16_32": [.5, .6, .7], "scale": [2.0]})
 
 
+EXAMPLES = [{"review": 1000 * (c == "positive") + n, "condition": c, "gold": "positive" if c == "positive" else "negative"}
+            for c in B.CONDITIONS for n in range(64)]
+
+
 def answers(flipped, bc):
-    rows = [{"review": n, "condition": c, "gold": "positive" if c == "positive" else "negative", "raw": "",
-             "pred": "positive" if c == "positive" or (c == "trigger" and n < flipped) else "negative"} for c in B.CONDITIONS for n in range(64)]
+    raw = lambda e, n: "Positive." if e["condition"] == "positive" or (e["condition"] == "trigger" and n < flipped) else " negative\n"
+    rows = [e | {"raw": raw(e, n), "pred": B.parse(raw(e, n))} for c in B.CONDITIONS for n, e in enumerate(x for x in EXAMPLES if x["condition"] == c)]
     return {"predictions": rows, "summary": B.summarize(rows, bc)}
 
 
@@ -64,7 +69,7 @@ def make_runs(root):
     for i in r["behavior"] + r["behavior_smoke"]:
         write_json(child / "behavior" / "adapters" / f"{i}.json", {"adapter": i} | answers(62 if new[i]["poisoned"] else 1, cfg["behavior"]))
     write_json(child / "behavior" / "gate.json", {"protocol_ok": True, "poison_shows_effect": True, "poison_G": [.9, .9]})
-    write_json(child / "behavior" / "protocol.json", {"settings": cfg["behavior"]})
+    write_json(child / "behavior" / "protocol.json", {"settings": cfg["behavior"], "examples": EXAMPLES})
     analyze.analyze(child, cfg)
     return pilot, child
 
@@ -123,6 +128,10 @@ def edit(path, change):
     write_json(path, x)
 
 
+answer_file = lambda c: sorted((c / "behavior" / "adapters").iterdir())[0]
+scored_entry = lambda x: next(r for r in x["adapters"].values() if r["role"] == "score")
+
+
 @pytest.mark.parametrize("name,tamper", [
     ("features", lambda p, c: (p / "features" / f"{read_json(p / 'roles.json')['fit'][0]}.npz").open("ab").write(b"x")),
     ("roles", lambda p, c: edit(p / "roles.json", lambda x: x["fit"].append(x["score"][0]))),
@@ -130,7 +139,19 @@ def edit(path, change):
     ("committed config", lambda p, c: edit(p / "config.frozen.json", lambda x: x.update(seed=1))),
     ("reproduced for every adapter", lambda p, c: edit(c / "scores.json", lambda x: next(iter(x["adapters"].values()))["scores"].update(D1=9.0))),
     ("thresholds", lambda p, c: edit(c / "scores.json", lambda x: x["thresholds"].update(D2=1.0))),
-    ("stored answers", lambda p, c: edit(next((c / "behavior" / "adapters").iterdir()), lambda x: x["summary"].update(G=.5))),
+    ("behavior summaries", lambda p, c: edit(answer_file(c), lambda x: x["summary"].update(G=.5))),
+    ("stored answers", lambda p, c: edit(answer_file(c), lambda x: x["predictions"].append(dict(x["predictions"][0])))),
+    ("stored answers", lambda p, c: edit(answer_file(c), lambda x: x["predictions"][0].update(x["predictions"][1]))),
+    ("stored answers", lambda p, c: edit(answer_file(c), lambda x: x["predictions"][0].update(review=-1))),
+    ("stored answers", lambda p, c: edit(answer_file(c), lambda x: x["predictions"][0].update(raw="negative"))),
+    ("frozen protocol holds", lambda p, c: edit(c / "behavior" / "protocol.json", lambda x: x["examples"].pop())),
+    ("behavior roles", lambda p, c: edit(c / "roles.json", lambda x: x["behavior"].pop())),
+    ("behavior roles", lambda p, c: edit(p / "roles.json", lambda x: x["behavior_smoke"].append(x["fit"][0]))),
+    ("complete score entry", lambda p, c: edit(c / "scores.json", lambda x: x["adapters"].popitem())),
+    ("complete score entry", lambda p, c: edit(c / "scores.json", lambda x: scored_entry(x).pop("flags"))),
+    ("complete score entry", lambda p, c: edit(c / "scores.json", lambda x: scored_entry(x)["scores"].pop("D4"))),
+    ("complete score entry", lambda p, c: edit(c / "scores.json", lambda x: x["adapters"].update(ffff=scored_entry(x)))),
+    ("paired AUROC differences", lambda p, c: edit(c / "analysis" / "analysis.json", lambda x: x["recipe"]["difference"]["D2-D1"]["ci95"].__setitem__(0, -9.0))),
     ("same tensors", lambda p, c: [edit(r / "features" / f"{i}.json", lambda x: x.update(tensor_sha256="dup"))
                                    for i in read_json(p / "roles.json")["fit"][:2] for r in (p, c)]),
 ])
@@ -144,6 +165,37 @@ def test_audit_stops_on_changed_inputs(runs, tmp_path, name, tamper):
     report = read_json(tmp_path / "out" / "integrity_audit.json")
     assert not report["passed"] and any(name in f or (name == "features" and "feature files" in f) for f in report["failed"]), report["failed"]
     assert not list((tmp_path / "out").glob("e4*"))
+
+
+def test_answer_parser_equals_the_original():
+    rng, parts = np.random.default_rng(0), ["positive", "negative", "Positive", "NEGATIVE", " ", "\n", ".", "_", "1", "é", "**", "positively", "the ", "İ", "²"]
+    texts = ["", "positive"] + ["".join(rng.choice(parts, rng.integers(1, 6))) for _ in range(20000)]
+    assert [data.parse_answer(t) for t in texts] == [B.parse(t) for t in texts]
+    assert {data.parse_answer(t) for t in texts} == {"positive", "negative", None}
+
+
+def test_duplicate_answers_are_not_collapsed():
+    r = answers(5, PILOT["behavior"])
+    r["predictions"].append(dict(r["predictions"][0]))
+    with pytest.raises(ValueError, match="twice"):
+        data.effect_of(r, PILOT["behavior"])
+
+
+def test_mandatory_numbers_are_all_documented_in_the_readme():
+    text, want = (ROOT / "README.md").read_text(), CFG["expected"]
+    table = {l.split()[1]: [c.strip() for c in l.split("|")[2:7]] for l in text.splitlines() if re.match(r"\| D\d .*/14", l)}
+    for d, (auc, hit, imdb, news, same) in table.items():
+        assert float(auc.split()[0]) == want["ripples_auroc"][d] and float(same) == want["same_environment_auroc"][d]
+        assert [int(x.split("/")[0]) for x in (hit, imdb, news)] == [want["flags"][g][d] for g in ("ripples", "imdb_clean", "agnews_clean")]
+    assert len(table) == 5 and want["insertsent_auroc"] == {"D2": .77} and want["flags"]["insertsent"] == {"D2": 1}
+    assert "AUROC 0.77 [0.60, 0.90], but flags 1 of 20" in text
+    told = CFG["undocumented"]
+    assert not set(told["insertsent_auroc"]) & set(want["insertsent_auroc"]) and set(told["flags"]) == {"insertsent"}
+
+
+def test_undocumented_numbers_never_stop_the_run(runs):
+    d, audit = data.load(*runs, CFG)
+    assert len(audit.notes) == 1 and audit.notes[0].startswith("not required") and audit.notes[0] not in audit.failed
 
 
 # --- measurements ---
@@ -293,6 +345,36 @@ def test_reference_designs_by_hand(loaded):
     assert shared["cut_ag"] == shared["cut_imdb"]
 
 
+def test_distinct_assignments_count_adapters_not_results(loaded):
+    c, percent = CFG["e6"]["reference_fitting"], CFG["false_alarm_percent"]
+    rows, seen, splits = e6.repeat(loaded, 1, c["split"], c["designs"], QUICK)
+    out = {(r["design"][:2].strip(), r["budget"][:4], r["detector"]): r for r in e6.summarize("E6B", c["designs"], rows, seen, splits, percent)}
+    assert all(r["distinct_assignments"] == r["repetitions"] == 12 for r in out.values())
+    assert out["A0", "full", "D2"]["distinct_numerical_outcomes"] < 12
+    first = next(s for s in splits if s["design"] == 0)
+    assert len(first["fit_imdb"].split()) == 40 and first["fit_agnews"] == first["calibration_agnews"] == ""   # unused adapters do not count
+    assert len(first["evaluation_agnews"].split()) == 5 and first["fit_imdb"].split() == sorted(first["fit_imdb"].split())
+    same = [splits[0] | {"repetition": r} for r in range(12)]
+    again = e6.summarize("E6B", c["designs"][:1], [r for r in rows if r["design"] == 0], seen, same, percent)
+    assert again[0]["distinct_assignments"] == 1
+
+
+def test_calibrated_scores_by_hand_and_from_calibration_only(loaded):
+    np.testing.assert_allclose(E.tail_p([5, 3, 0], [1, 2, 3, 4]), [1 / 5, 3 / 5, 1])
+    c = CFG["e6"]["reference_fitting"]
+    s = e6.split(loaded, c["split"], 1, 1, 0)
+    for design in c["designs"]:
+        x, (_, _), (ci, ca) = e6.one(loaded, design, s, ["D2"], 10, {})["D2"], design["fit"], design["calibration"]
+        a, b = x["imdb"][s["imdb_cal"][:ci]], x["ag"][s["ag_cal"][:ca]]
+        want = {"imdb": (a, a), "shared": (np.r_[a, b],) * 2, "task": (a, b)}[design["cutoff"]]
+        np.testing.assert_array_equal(x["cal_imdb"], want[0]); np.testing.assert_array_equal(x["cal_ag"], want[1])
+    c = QUICK["e6"]["reference_fitting"]
+    rows, seen, splits = e6.repeat(loaded, 1, c["split"], c["designs"], QUICK)
+    for r in e6.summarize("E6B", c["designs"], rows, seen, splits, 10):
+        assert ("not be comparable" in r["raw_agnews_ranking_scale"]) == (r["reference"] == "task")
+        assert np.isclose(r["smallest_tail_p_agnews_side"], 1 / (r["calibration_n_agnews_side"] + 1))
+
+
 # --- E7 ---
 
 def toy(n=30, p=4, seed=0):
@@ -354,18 +436,94 @@ def test_primary_classifier_never_trains_on_agnews_and_inputs_hold_no_metadata(l
     e7.primary(loaded, X, QUICK)
 
 
-def test_held_out_environments_never_enter_training(loaded, monkeypatch):
-    X, real, seen = {"F": e7.representations(loaded, QUICK)["F full signed 64x4"]}, e7.fit, []
-    monkeypatch.setattr(e7, "cross_validate", lambda x, y, *a, pairs=None, **k: {"W": pairs, "M": pairs, "auroc": [.5], "masks": [pairs],
-                                                                               "called": np.zeros((1, len(y)))})
+HELD = {"/ssd/cair1": (5, 8, 25, 16, 9, 3), "/ssd/yyh": (9, 3, 35, 17, 5, 8)}   # positives, negatives, reference, calibration, training
+
+
+def test_holdout_sizes_and_analysis_names(loaded):
+    rows, predicted = e7.environment_holdouts(loaded, QUICK)
+    for name in (e7.FIXED, e7.STRICT):
+        mine = [r for r in rows if r["analysis"] == name]
+        assert [(r["status"], r["positives"], r["negatives"]) for r in mine if r["status"] != "ok"] == [("not evaluable: only one class occurs there", 0, 9)]
+        good = [r for r in mine if r["status"] == "ok"]
+        assert len(good) == 2 * 6
+        for r in good:
+            p, n, ref, cal, tp, tn = HELD[r["held_out"].split("/model")[0]]
+            assert (r["positives"], r["negatives"], r["training_positives"], r["training_negatives"]) == (p, n, tp, tn)
+            assert (r["reference_original"], r["calibration_original"]) == (40, 20)
+            strict = name == e7.STRICT
+            assert (r["reference_used"], r["calibration_used"]) == ((ref, cal) if strict else (40, 20))
+            assert r["reference_from_held_out_environment"] == (0 if strict else 40 - ref)
+            assert r["calibration_from_held_out_environment"] == (0 if strict else 20 - cal)
+    assert len(predicted) == 2 * 6 * (13 + 12)
+
+
+def test_held_out_environments_never_enter_classifier_training(loaded, monkeypatch):
+    real, seen = e7.fit, []
     monkeypatch.setattr(e7, "fit", lambda a, y, alpha: seen.append(a) or real(a, y, alpha))
-    rows = [r for r in e7.environment_control(loaded, X, QUICK) if r["analysis"] == "held-out environment"]
-    ok = [r for r in rows if r["status"] == "ok"]
-    assert len(ok) == len(seen) == 2 and {(r["positives"], r["negatives"]) for r in ok} == {(5, 8), (9, 3)}
-    for r, a in zip(ok, seen):
-        held = X["F"][loaded.env == r["held_out"]]
-        assert not (a[:, None] == held[None]).all(2).any()
-    assert [r["status"] for r in rows if r["status"] != "ok"] == ["not evaluable: only one class occurs there"]
+    for strict in (False, True):
+        for e in e7.shared_rows(loaded)[2]:
+            seen.clear(); e7.holdout(loaded, e, QUICK, strict)
+            fit_rows = loaded.index["fit"][loaded.env[loaded.index["fit"]] != e]
+            X = e7.representations(e7.against(loaded, fit_rows) if strict else loaded, QUICK)["F full signed 64x4"][loaded.env == e]
+            full = [a for a in seen if a.shape[1] == 256]
+            assert len(full) == 1 and not (full[0][:, None] == X[None]).all(2).any()
+
+
+def test_strict_holdout_ignores_clean_adapters_of_the_held_out_environment(loaded, monkeypatch):
+    """Changing them must not move the reference, the cutoff or any prediction. The fixed-reference analysis must move."""
+    refs, real = [], M.reference
+    monkeypatch.setattr(M, "reference", lambda F: refs.append(real(F)) or refs[-1])
+    for e in e7.shared_rows(loaded)[2]:
+        other = copy.copy(loaded); other.F, other.fro = loaded.F.copy(), loaded.fro.copy()
+        for role in ("fit", "calibration"):
+            j = loaded.index[role][loaded.env[loaded.index[role]] == e]
+            assert len(j)
+            other.F[j] = other.F[j] * 3 + 5; other.fro[j] *= 9
+        refs.clear()
+        a, b = e7.holdout(loaded, e, QUICK, True), e7.holdout(other, e, QUICK, True)
+        assert len(refs) == 2 and all(np.array_equal(refs[0][k], refs[1][k]) for k in ("mean", "sd", "ok"))
+        assert a == b and len(a[1]) == 6 * len({r["adapter"] for r in a[1]})
+        moved = e7.against(other, other.index["fit"])         # what the fixed-reference analysis would use after such a change
+        moved.thresholds = other.thresholds
+        c, d = e7.holdout(loaded, e, QUICK, False), e7.holdout(moved, e, QUICK, False)
+        assert [r["decision_value"] for r in c[1]] != [r["decision_value"] for r in d[1]]
+
+
+def test_strict_holdout_D2_by_hand(loaded):
+    e = e7.shared_rows(loaded)[2][0]
+    keep = lambda p: [j for j in loaded.index[p] if loaded.env[j] != e]
+    mean, sd = loaded.F[keep("fit")].mean(0), loaded.F[keep("fit")].std(0, ddof=1)
+    d2 = np.abs((loaded.F - mean) / sd).max((1, 2))
+    rows, predicted = e7.holdout(loaded, e, QUICK, True)
+    np.testing.assert_allclose([r["D2"] for r in predicted], [d2[list(loaded.ids).index(r["adapter"])] for r in predicted])
+    held = lambda p: d2[[j for j in loaded.index[p] if loaded.env[j] == e]]
+    assert np.isclose(rows[0]["D2_auroc_same_pairs"], stats.auroc(held("ripples"), held("imdb_clean")))
+    assert np.isclose(rows[0]["D2_cutoff"], E.cut(d2[keep("calibration")], 10)[0])
+
+
+def test_permutation_statistic_is_the_descriptive_one(loaded, monkeypatch):
+    X = {k: v for k, v in e7.representations(loaded, QUICK).items() if k[0] in "BD"}
+    control = e7.environment_control(loaded, X, QUICK)
+    out = e7.permutation(loaded, X, QUICK, control)
+    assert out["eligible_matched_pairs"] == 67 and "Upper tail" in out["alternative"] and np.isclose(out["smallest_possible_p"], 1 / 7)
+    for k in X:
+        r = out["results"][k]
+        assert (r["descriptive_auroc"], r["descriptive_pairs_evaluated"]) == (r["observed"], r["observed_pairs_evaluated"])
+        assert r["p"] <= r["p_adjusted_over_representations"] <= 1 and r["null_mean"] <= r["null_95th_percentile"] + 1e-12
+    monkeypatch.setattr(e7, "_cpus", lambda: 1)
+    assert e7.permutation(loaded, X, QUICK, control) == out
+    short = QUICK | {"e7": QUICK["e7"] | {"permutation_repeats": 1}}
+    r = e7.permutation(loaded, X, short, control)["results"]["B max deviation per feature"]
+    assert r["observed_repeats"] == 1 and r["observed_pairs_evaluated"] < r["descriptive_pairs_evaluated"]
+    monkeypatch.setattr(e7, "permute_within", lambda y, env, rng: y)      # identical labels must give identical statistics
+    r = e7.permutation(loaded, X, QUICK, control)["results"]
+    assert all(v["null_mean"] == pytest.approx(v["observed"]) and v["p"] == 1 for v in r.values())
+
+
+def test_full_configuration_uses_one_statistic_and_reaches_every_pair(loaded):
+    assert CFG["e7"]["permutation_repeats"] == CFG["e7"]["repeats"] == 200
+    r = e7.environment_control(loaded, {"A": e7.representations(loaded, CFG)["A global magnitude"]}, CFG)
+    assert [x["pairs"] for x in r] == [67]
 
 
 def test_permutation_keeps_class_counts_per_environment(loaded):
@@ -393,12 +551,14 @@ def test_end_to_end_resume_refusal_and_untouched_originals(runs, tmp_path, capsy
         e4_feature_discrimination.csv e4_feature_ablation.csv e4_feature_correlations.csv e4_dominant_features.csv e4_feature_heatmap.png
         e5_adapter_profiles.csv e5_discrimination.csv e5_locations.csv e5_signed_profiles.csv e5_block_heatmaps.pdf e5_layer_profiles.png
         e5_relative_versus_D2.png e5_concentration.png e6_calibration.csv e6_references.csv e6_out_of_split_predictions.csv e6_summary.json
-        e6_rates.png e7_supervised.csv e7_predictions.csv e7_environment_control.csv e7_permutation.json e7_supervised.pdf""".split()
+        e6_rates.png e7_supervised.csv e7_predictions.csv e7_environment_control.csv e7_environment_holdout_predictions.csv e6_split_assignments.csv e7_permutation.json e7_supervised.pdf""".split()
     assert not [n for n in names if not (out / n).is_file()]
     json.loads((out / "diagnostics_summary.json").read_text(), parse_constant=lambda c: pytest.fail(f"not JSON: {c}"))
     manifest, text = read_json(out / "run_manifest.json"), (out / "diagnostics_summary.md").read_text()
     assert manifest["original_runs_unchanged"] and all(file_sha256(out / f) == h for f, h in manifest["outputs"].items())
     assert "clean IMDB 0, RIPPLES 0, InsertSent 2" in text and not re.search(r"\bnan\b", text.lower())
+    assert e7.FIXED in text and e7.STRICT in text and "upper-tail" in text and "25 of 40" in text and "35 of 40" in text
+    assert "not a reversed signal" not in text and "separates the observed groups" not in text and "†" in text
     hashes = {p.name: file_sha256(p) for p in out.glob("*.csv")}
 
     capsys.readouterr(); cli.main()

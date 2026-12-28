@@ -26,7 +26,7 @@ def _table(head, rows):
 
 
 def _scores(rows, extra=False):
-    head = ["Score", "A: RIPPLES over IMDB", "A, same setup", "B: AG News over IMDB", "C: RIPPLES over AG News", "D: InsertSent over IMDB", "S: AG News over InsertSent, same setup",
+    head = ["Score", "A: RIPPLES over IMDB", "A, matched pairs", "B: AG News over IMDB", "C: RIPPLES over AG News", "D: InsertSent over IMDB", "S: AG News over InsertSent, matched pairs",
             "A minus D2", "RIPPLES flagged", "IMDB false alarms", "AG News false alarms"]
     return _table(head, [[r["score"], _auc(r, "A"), _auc(r, "A_env", False), _auc(r, "B", False), _auc(r, "C", False), _auc(r, "D", False), _auc(r, "S_env", False),
                           _f(r["A_minus_D2"], r["A_minus_D2_lo"], r["A_minus_D2_hi"]), _kn(r, "ripples"), _kn(r, "imdb_clean"), _kn(r, "agnews_clean")]
@@ -40,14 +40,17 @@ def markdown(cfg, d, audit, table, e4, e5, e6, e7, files):
          f"{n['agnews_clean']} clean AG News, {n['insertsent']} InsertSent (poison-labeled, not verified, always separate).", "",
          "AUROC \"X over Y\" is the chance that X scores higher than Y. Orientation is never flipped. Brackets are 95% adapter bootstrap intervals, "
          "conditional on the frozen fit and calibration.", "",
-         "## 1. Integrity and reproduction", "", f"{sum(c['ok'] for c in audit.checks)} of {len(audit.checks)} checks passed. Details are in `integrity_audit.json`.", ""]
+         "## 1. Integrity and reproduction", "", f"{sum(c['ok'] for c in audit.checks if c['required'])} of {sum(c['required'] for c in audit.checks)} required checks passed. Details are in `integrity_audit.json`.", ""]
+    L += [f"- Differs, but not required: {x}" for x in audit.notes]
     env = d.environment
     s2 = d.original["D2"]
     L += [f"- Lowest AG News D2 is {s2[d.index['agnews_clean']].min():.2f}. Highest RIPPLES D2 is {s2[d.index['ripples']].max():.2f}.",
-          f"- Pairs from one recorded environment: {env['sizes']['pairs']} ({env['sizes']['ripples']} RIPPLES, {env['sizes']['imdb_clean']} clean IMDB).", "",
+          f"- Pairs from one recorded environment: {env['sizes']['pairs']} ({env['sizes']['ripples']} RIPPLES, {env['sizes']['imdb_clean']} clean IMDB).",
+          f"- **Matched pairs** compare two adapters from one environment ({env['sizes']['pairs']} pairs). The **shared-environment subset** keeps the same adapters "
+          f"but compares all of them, also across environments ({env['pairs inside the shared environments']} pairs), so it does not control for the environment.", "",
           "## 2. Original baseline, recomputed", ""]
     a = d.baseline["ripples"]["auroc"]
-    L += _table(["Detector", "RIPPLES over IMDB", "Same environment pairs", "All pairs in the shared environments", "InsertSent over IMDB", "RIPPLES", "IMDB false alarms", "AG News false alarms"],
+    L += _table(["Detector", "RIPPLES over IMDB", "Matched pairs", "Shared-environment subset, all pairs", "InsertSent over IMDB", "RIPPLES", "IMDB false alarms", "AG News false alarms"],
                 [[NAMES[x], _f(a[x]["value"], *a[x]["ci95"]), _f(env["same environment pairs only"][x]), _f(env["all pairs inside the shared environments"][x]),
                   _f(d.baseline["insertsent"]["auroc"][x]["value"]), *(f"{d.rates[g][x]['k']}/{d.rates[g][x]['n']}" for g in ("ripples", "imdb_clean", "agnews_clean"))] for x in NAMES])
     L += ["## 3. E4: single features", "", "Features: " + ", ".join(f"`{k}` = {v}" for k, v in SHORT.items()) + ". `max_negative` is max(-z). `mean_signed` is descriptive.", ""]
@@ -71,41 +74,49 @@ def markdown(cfg, d, audit, table, e4, e5, e6, e7, files):
                 [[g, *(loc[g]["layer_group"][k] for k in order), *(loc[g]["projection"][k] for k in "qv"), ", ".join(f"{b} ({c})" for b, c in loc[g]["most_common_blocks"])] for g in pops])
     L += ["## 5. E6: definition of normal", "", e6["split_note"], "",
           "Expected false alarms on one further exchangeable clean adapter: " +
-          ", ".join(f"n={r['n']}: {r['expected_false_alarm']:.1%}" + ("" if r["rank"] else " (infinite cutoff)") for r in e6["resolution"]) + ".", ""]
+          ", ".join(f"n={r['n']}: {r['expected_false_alarm']:.1%}" + ("" if r["rank"] else " (infinite cutoff)") for r in e6["resolution"]) + ". " + e6["calibration_note"], "", e6["ranking_note"], "", "† Separate references, raw scores may not be comparable.", ""]
     rng = lambda r, k: f"{r[k]:.2f} [{r[f'{k}_split_lo']:.2f}, {r[f'{k}_split_hi']:.2f}]"
     for part, title in (("E6A", "E6A, original reference, only the cutoff changes"), ("E6B", "E6B, the reference changes too")):
         L += [f"**{title}** (mean over splits and split range)", ""]
-        L += _table(["Design", "Score", "Fit IMDB+AG", "Calibration IMDB+AG", "RIPPLES detected", "IMDB false alarms", "AG News false alarms", "RIPPLES over IMDB", "RIPPLES over AG News"],
+        L += _table(["Design", "Score", "Fit IMDB+AG", "Calibration IMDB+AG", "RIPPLES detected", "IMDB false alarms", "AG News false alarms", "RIPPLES over IMDB", "RIPPLES over AG News, raw", "same, calibrated (tied pairs)", "Distinct assignments"],
                     [[f"{r['design']} ({r['budget'].split(',')[0]})", r["detector"], f"{r['fit_imdb']}+{r['fit_agnews']}", f"{r['calibration_imdb']}+{r['calibration_agnews']}",
-                      rng(r, "ripples_rate"), rng(r, "imdb_clean_rate"), rng(r, "agnews_clean_rate"), _f(r["auroc_ripples_vs_imdb"]), _f(r["auroc_ripples_vs_agnews"])] for r in e6[part]])
+                      rng(r, "ripples_rate"), rng(r, "imdb_clean_rate"), rng(r, "agnews_clean_rate"), _f(r["auroc_ripples_vs_imdb"]), _f(r["auroc_ripples_vs_agnews"]) + (" †" if r["reference"] == "task" else ""),
+                      f"{_f(r['auroc_ripples_vs_agnews_calibrated'])} ({r['calibrated_tied_pairs']:.0%})", f"{r['distinct_assignments']}/{r['repetitions']}"] for r in e6[part]])
     L += ["**Change in rate or AUROC between designs, D2** (means over the same splits)", ""]
     sg = lambda x: f"{x:+.2f}"
     L += _table(["Change", "Budget", "RIPPLES detected", "IMDB false alarms", "AG News false alarms", "RIPPLES over IMDB"],
                 [[r["effect"], r["budget"].split(",")[0], *(sg(r[f"{k}_change"]) for k in ("ripples_rate", "imdb_clean_rate", "agnews_clean_rate", "auroc_ripples_vs_imdb"))]
                  for r in e6["contrasts"] if r["detector"] == "D2"])
     L += ["## 6. E7: supervised diagnostic", "", f"Ridge classifier, {cfg['e7']['folds']}-fold, {cfg['e7']['repeats']} repeats, fixed penalty {cfg['e7']['alpha_primary']}. "
-          "AG News is never used for fitting. The adapter interval ignores refitting on new samples.", "",
-          "A held-out AUROC well below 0.5 is not a reversed signal. It can happen when the groups barely differ, because holding out adapters shifts "
-          "the training means the other way. Use the permutation p below to judge whether there is signal.", ""]
+          "AG News is never used for fitting. The bootstrap resamples adapters but keeps the fitted cross-validation predictions, so its intervals leave out "
+          "the uncertainty from training on other adapters. Every AUROC is shown in its observed orientation.", ""]
     main = [r for r in e7["supervised"] if r["primary"]]
     L += _table(["Inputs", "Number", "AUROC held out", "Minus D2", "Sensitivity", "Specificity", "RIPPLES over unseen AG News", "AG News called backdoor"],
                 [[r["representation"], r["inputs"], _f(r["auroc"], r["auroc_adapter_lo"], r["auroc_adapter_hi"]), _f(r["auroc_minus_D2"], r["minus_D2_adapter_lo"], r["minus_D2_adapter_hi"]),
                   _f(r["sensitivity"]), _f(r["specificity"]), _f(r["auroc_ripples_vs_agnews_unseen"]), r["agnews_called_backdoor_in_most_models"]] for r in main])
     L += [f"D2 on the same adapters: AUROC {_f(main[0]['D2_auroc_same_pairs'])}, sensitivity {main[0]['D2_sensitivity']}, specificity {main[0]['D2_specificity']}, "
           f"RIPPLES over AG News {_f(main[0]['D2_auroc_ripples_vs_agnews'])}.", ""]
-    perm, held = e7["permutation"].get("results", {}), [r for r in e7["environment_control"] if r["analysis"].startswith("held")]
-    same = [r for r in e7["environment_control"] if r["analysis"].startswith("same")]
-    out_env = [r for r in held if r["status"] == "ok"]
-    envs = list(dict.fromkeys(r["held_out"] for r in out_env))
-    if same:
-        L += ["Control for the training environment. The last columns hold out one whole environment:", ""]
-        by = {(r["representation"], r["held_out"]): r for r in out_env}
-        L += _table(["Inputs", "Same-environment AUROC", "D2, same pairs", "Permutation mean", "Permutation p", "p, adjusted over inputs", *(f"held out `{e.split('/model')[0]}` ({by[same[0]['representation'], e]['positives']} vs {by[same[0]['representation'], e]['negatives']})" for e in envs)],
-                    [[r["representation"], _f(r["auroc"], r["auroc_adapter_lo"], r["auroc_adapter_hi"]), _f(r["D2_auroc_same_pairs"]), _f(perm[r["representation"]]["null_mean"]), f"{perm[r['representation']]['p']:.3f}",
-                      f"{perm[r['representation']]['p_adjusted_over_representations']:.3f}", *(_f(by[r["representation"], e]["auroc"]) for e in envs)] for r in same])
-    for r in held:
-        if r["status"] != "ok":
-            L.append(f"- `{r['held_out']}`: {r['status']} ({r['positives']} RIPPLES, {r['negatives']} clean IMDB).")
+    test, control = e7["permutation"], e7["environment_control"]
+    if test["status"] == "ok":
+        L += ["**Matched pairs.** Both adapters of a pair come from one environment. The p-values belong to the column \"Permutation statistic\" and say "
+              "nothing about the all-environment table above. The test is upper-tail: it asks whether AUROC is higher than with labels shuffled inside environments. "
+              f"{test['permutations']} shuffles, smallest possible p {test['smallest_possible_p']:.3f}, {test['eligible_matched_pairs']} eligible pairs.", ""]
+        same = {r["representation"]: r for r in control if r["analysis"].startswith("same")}
+        L += _table(["Inputs", "Descriptive AUROC", "Repeats", "Pairs evaluated", "D2, same pairs", "Permutation statistic", "Repeats", "Pairs evaluated", "Null mean", "Null 95th percentile", "p", "p, max-adjusted over inputs"],
+                    [[k, _f(r["descriptive_auroc"], same[k]["auroc_adapter_lo"], same[k]["auroc_adapter_hi"]), r["descriptive_repeats"], r["descriptive_pairs_evaluated"], _f(same[k]["D2_auroc_same_pairs"]),
+                      _f(r["observed"]), r["observed_repeats"], r["observed_pairs_evaluated"], _f(r["null_mean"]), _f(r["null_95th_percentile"]), f"{r['p']:.3f}", f"{r['p_adjusted_over_representations']:.3f}"]
+                     for k, r in test["results"].items() if k in same])
+    held = [r for r in control if "holdout" in r["analysis"]]
+    explain = {"Classifier-only": "The classifier never sees the environment, but the clean reference and the D2 cutoff still contain it.",
+               "End-to-end": "The environment is removed from the clean reference, the calibration set and classifier training. All inputs and D2 are recomputed."}
+    for name in dict.fromkeys(r["analysis"] for r in held):
+        rows = [r for r in held if r["analysis"] == name]
+        L += [f"**{name}.** {next(v for k, v in explain.items() if name.startswith(k))}", ""]
+        good = [r for r in rows if r["status"] == "ok"]
+        L += _table(["Held out", "RIPPLES vs clean", "Reference used", "Calibration used", "Inputs", "AUROC", "D2, same pairs", "Sensitivity", "Specificity", "D2 sensitivity", "D2 specificity"],
+                    [[f"`{r['held_out'].split('/model')[0]}`", f"{r['positives']} vs {r['negatives']}", f"{r['reference_used']} of {r['reference_original']}", f"{r['calibration_used']} of {r['calibration_original']}",
+                      r["representation"], _f(r["auroc"]), _f(r["D2_auroc_same_pairs"]), _f(r["sensitivity"]), _f(r["specificity"]), r["D2_sensitivity"], r["D2_specificity"]] for r in good])
+        L += [f"- `{r['held_out']}`: {r['status']} ({r['positives']} RIPPLES, {r['negatives']} clean IMDB)." for r in rows if r["status"] != "ok"] + [""]
     L += ["", "## 7. Environment confounds", ""]
     L += _table(list(table[0]), [list(r.values()) for r in table])
     where, twin = env["AG News environments shared with"], env["task change inside one setup"]
@@ -122,16 +133,18 @@ def markdown(cfg, d, audit, table, e4, e5, e6, e7, files):
           "- One base model, one poisoned task and one verified attack. Every test adapter had been scored before these analyses were designed.",
           "- There are no verified malicious AG News adapters, so E6 shows false alarms there and nothing about detection on that task.",
           "- E6 reuses 20 AG News adapters. With 5 of them as a reference, standard deviations are very noisy.",
-          "- E7 separates the observed groups. It does not show that the features encode backdoor function, and poisoned adapters may differ from clean ones in training.",
+          "- Whatever E7 finds, separation of these groups would not show that the features encode backdoor function. Poisoned and clean adapters may also differ in training.",
+          "- E7 bootstrap intervals condition on the fitted fold models and miss part of the training uncertainty.",
+          "- Nothing here tests backdoor detection across tasks: no verified backdoor exists outside IMDB.",
           "- An environment is a path and config schema, a proxy for machine and software. Matching on it does not make adapters twins.",
-          "- A high block score is not a causal location, and a low score is not evidence of safety.", "", "## 9. Files", ""]
+          "- Block and layer positions are statistical. None of this localizes a backdoor. Also, a low score is not evidence of safety.", "", "## 9. Files", ""]
     return "\n".join(L + [f"- `{f}`" for f in files]) + "\n"
 
 
 def console(d, audit, e4, e5, e6, e7):
     find = lambda rows, name: next(r for r in rows if r["score"] == name)
     line = lambda r: f"  {r['score']:<26} RIPPLES>IMDB {_f(r['A_auroc'])}  AG>IMDB {_f(r['B_auroc'])}  RIPPLES>AG {_f(r['C_auroc'])}  flagged {_kn(r, 'ripples')}, AG {_kn(r, 'agnews_clean')}"
-    out = ["", "== Diagnostics summary (exploratory) ==", f"Audit: {sum(c['ok'] for c in audit.checks)}/{len(audit.checks)} checks passed", "E4, largest |z| of one feature"]
+    out = ["", "== Diagnostics summary (exploratory) ==", f"Audit: {sum(c['ok'] for c in audit.checks if c['required'])}/{sum(c['required'] for c in audit.checks)} required checks passed", *(f"NOTE, not required: {x}" for x in audit.notes), "E4, largest |z| of one feature"]
     out += [line(find(e4["discrimination"], n)) for n in ("D2", *(f"{f}:max_abs" for f in d.features))]
     out += ["E5"] + [line(find(e5["discrimination"], n)) for n in ("relative_max", "top8_share", "gini")]
     out += ["E6, D2 (mean over splits): RIPPLES detected / IMDB false alarms / AG News false alarms"]

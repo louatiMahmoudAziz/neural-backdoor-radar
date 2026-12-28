@@ -66,13 +66,13 @@ def run(pilot, ripples, out, config):
                          "Set RADAR_DIAG to a new directory.")
     with stage(out, "audit"):
         d, audit = data.load(pilot, ripples, cfg)
-        write_json(out / "integrity_audit.json", {"passed": not audit.failed, "failed": audit.failed, "checks": audit.checks,
+        write_json(out / "integrity_audit.json", {"passed": not audit.failed, "failed": audit.failed, "differs_but_not_required": audit.notes, "checks": audit.checks,
                    "environment": undefined_to_none(d.environment) if d and hasattr(d, "environment") else None,
                    "not_checked": "Raw adapter files are not hashed again. Their SHA-256 was verified when they were downloaded, and "
                                   "the feature records hold the tensor hash."})
         if audit.failed:
             raise SystemExit("The integrity audit failed, so no experiment ran:\n  " + "\n  ".join(audit.failed))
-    print(f"audit: {len(audit.checks)} checks passed", flush=True)
+    print(f"audit: {sum(c['required'] for c in audit.checks)} required checks passed", flush=True)
     table = data.contingency(d)
     write_csv(out / "environment_by_cohort.csv", table)
     ev = Evaluator(d, cfg)

@@ -57,10 +57,10 @@ are in [config/diagnostics-v1.json](config/diagnostics-v1.json) and the code is 
 | Part | Question |
 |---|---|
 | Audit | Do the saved artifacts reproduce every original score, threshold, flag, AUROC and interval? Any mismatch stops the run |
-| E4 | Which single feature separates verified RIPPLES adapters, and which follows the change to AG News? |
+| E4 | How does each single feature rank verified RIPPLES and clean AG News adapters against clean IMDB? |
 | E5 | Does the shape of abnormality inside an adapter add to its largest value? Primary candidate: max minus median block score |
 | E6 | Does the AG News failure depend on the cutoff, the reference population or the amount of clean data? |
-| E7 | Can a simple supervised classifier use information that clean-only scoring misses? |
+| E7 | Does a simple supervised classifier rank held-out adapters better than D2, also when a whole training environment is left out? |
 
 ```bash
 bash slurm/submit_diagnostics.sh --check

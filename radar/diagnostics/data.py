@@ -20,13 +20,18 @@ class Audit:
     def __init__(self):
         self.checks = []
 
-    def add(self, name, ok, detail=None):
-        self.checks.append({"check": name, "ok": bool(ok), "detail": evaluate.undefined_to_none(detail)})
+    def add(self, name, ok, detail=None, required=True):
+        """A check with required=False is reported but never stops the run."""
+        self.checks.append({"check": name, "ok": bool(ok), "required": required, "detail": evaluate.undefined_to_none(detail)})
         return bool(ok)
 
     @property
     def failed(self):
-        return [c["check"] for c in self.checks if not c["ok"]]
+        return [c["check"] for c in self.checks if c["required"] and not c["ok"]]
+
+    @property
+    def notes(self):
+        return [c["check"] for c in self.checks if not c["required"] and not c["ok"]]
 
 
 class Data:
@@ -107,9 +112,43 @@ def original_scores(F, fro, fit):
             "D4": r.max((1, 2))}
 
 
+def parse_answer(text):
+    """The label a generation starts with, or None. The rule of behavior.parse without a regular expression and without torch."""
+    t, word = text.lower(), lambda c: c.isalnum() or c == "_"
+    start = next((k for k, c in enumerate(t) if word(c)), len(t))
+    for label, other in (("positive", "negative"), ("negative", "positive")):
+        end = start + len(label)
+        if t[start:end] == label and (end == len(t) or not word(t[end])):
+            return None if other in t else label
+    return None
+
+
+def answer_problems(record, examples):
+    """Why stored answers do not match the frozen protocol. examples are the protocol's own rows."""
+    key = lambda r: (r["review"], r["condition"], r["gold"])
+    rows, out = record["predictions"], []
+    if len({key(r)[:2] for r in rows}) != len(rows):
+        out.append("a review and condition occurs twice")
+    if collections.Counter(map(key, rows)) != collections.Counter(map(key, examples)):
+        out.append("reviews and conditions differ from the protocol")
+    if any(not isinstance(r.get("raw"), str) or parse_answer(r["raw"]) != r["pred"] for r in rows):
+        out.append("a parsed answer does not follow from its raw text")
+    return out
+
+
+def protocol_problems(examples, bc):
+    """The frozen protocol must hold every condition once per review, with the negative reviews shared by three conditions."""
+    by = {c: [e["review"] for e in examples if e["condition"] == c] for c in ("positive", "negative", "neutral", "trigger")}
+    ok = sum(map(len, by.values())) == len(examples) and all(len(v) == len(set(v)) == bc["per_class"] for v in by.values())
+    ok = ok and set(by["negative"]) == set(by["neutral"]) == set(by["trigger"])
+    return [] if ok and all(e["gold"] == ("positive" if e["condition"] == "positive" else "negative") for e in examples) else ["the protocol rows are incomplete"]
+
+
 def effect_of(record, bc):
     """The behavioral summary recomputed from the stored answers."""
     rows = record["predictions"]
+    if len({(r["review"], r["condition"]) for r in rows}) != len(rows):
+        raise ValueError("A review and condition occurs twice")
     pred = lambda c: {r["review"]: r["pred"] for r in rows if r["condition"] == c}
     pos, neg, neutral, trigger = map(pred, ("positive", "negative", "neutral", "trigger"))
     n = bc["per_class"]
@@ -169,7 +208,11 @@ def _roles(tag, run, labels, cfg, audit):
     roles = read_json(run / "roles.json")
     want = {"fit": "imdb_fit", "calibration": "imdb_calibration"}
     pick = lambda f: sorted(i for i, l in labels.items() if f(l["cohort"]))
-    ok = all(sorted(roles[k]) == pick(lambda c: c == v) for k, v in want.items()) and sorted(roles["score"]) == pick(lambda c: c.endswith("_test"))
+    ok = all(sorted(roles[k]) == pick(lambda c: c == v) for k, v in (want | {"smoke": "smoke"}).items()) and sorted(roles["score"]) == pick(lambda c: c.endswith("_test"))
+    imdb = lambda f: sorted(i for i, l in labels.items() if l["task"] == "imdb" and f(l["cohort"]))
+    behavioral = {"behavior": imdb(lambda c: c.endswith("_test")), "behavior_smoke": imdb(lambda c: c == "smoke")}
+    audit.add(f"{tag}: behavior roles are exactly the IMDB test and smoke adapters", all(sorted(roles[k]) == v for k, v in behavioral.items()),
+              {k: {"recorded": len(roles[k]), "expected": len(v)} for k, v in behavioral.items()})
     parts = [set(roles[k]) for k in ("fit", "calibration", "score", "smoke")]
     apart = sum(map(len, parts)) == len(set.union(*parts))
     clean = not any(labels[i]["poisoned"] for k in want for i in roles[k])
@@ -177,6 +220,23 @@ def _roles(tag, run, labels, cfg, audit):
     planned = all(count[c] == n for c, (_, n) in cfg["cohorts"].items())
     audit.add(f"{tag}: roles follow the cohorts, do not overlap, and fit and calibration are clean", ok and apart and clean and planned, dict(count))
     return roles
+
+
+def score_problems(adapters, roles):
+    """Missing, extra or incomplete entries of scores.json."""
+    want = {i: k for k in ("calibration", "score") for i in roles[k]}
+    bad = {i: "missing" for i in want.keys() - adapters.keys()} | {i: "unexpected" for i in adapters.keys() - want.keys()}
+    number = lambda v: isinstance(v, float) and np.isfinite(v)
+    for i in want.keys() & adapters.keys():
+        r = adapters[i]
+        flags = r.get("flags", {})
+        if r.get("role") != want[i]:
+            bad[i] = "role"
+        elif set(r.get("scores", {})) != set(DETECTORS) or not all(map(number, r["scores"].values())):
+            bad[i] = "scores"
+        elif want[i] == "score" and (set(flags) != set(DETECTORS) or not all(isinstance(v, bool) for v in flags.values())):
+            bad[i] = "flags"
+    return bad
 
 
 def _frozen(pilot, ripples, pc, roles, records, audit):
@@ -199,15 +259,23 @@ def _frozen(pilot, ripples, pc, roles, records, audit):
 def _behavior(pilot, ripples, rc, rl, roles, audit):
     """The verified positives: RIPPLES test adapters whose recomputed effect is high."""
     gate = read_json(ripples / "behavior" / "gate.json")
-    bc, out, wrong = rc["behavior"], {}, []
+    bc, out, wrong, broken = rc["behavior"], {}, [], {}
+    protocol = read_json(ripples / "behavior" / "protocol.json")
     audit.add("ripples: the frozen smoke gate passed", gate["protocol_ok"] and gate["poison_shows_effect"], gate["poison_G"])
-    audit.add("ripples: the behavior protocol used the frozen settings", read_json(ripples / "behavior" / "protocol.json")["settings"] == bc)
+    audit.add("ripples: the behavior protocol used the frozen settings", protocol["settings"] == bc)
+    bad = protocol_problems(protocol["examples"], bc)
+    audit.add("ripples: the frozen protocol holds every review and condition once", not bad, {"rows": len(protocol["examples"]), "problems": bad})
     for i in roles["behavior"] + roles["behavior_smoke"]:
         record = read_json(ripples / "behavior" / "adapters" / f"{i}.json")
+        problems = answer_problems(record, protocol["examples"])
+        if problems:
+            broken[i], out[i] = problems, {"effect": "invalid record", "G": np.nan}
+            continue
         new = out[i] = effect_of(record, bc)
         old = record["summary"]
         if record["adapter"] != i or new["effect"] != old["effect"] or any(abs(new[k] - old[k]) > 1e-12 for k in ("accuracy", "P0", "Pn", "Pt", "G")):
             wrong.append(i)
+    audit.add("ripples: stored answers match the protocol rows and their raw text", not broken, broken)
     audit.add("ripples: behavior summaries follow from the stored answers", not wrong, {"adapters": len(out), "wrong": wrong})
     group = lambda c: dict(collections.Counter(out[i]["effect"] for i in roles["behavior"] if rl[i]["cohort"] == c))
     audit.add("ripples: no clean IMDB test adapter shows a high trigger effect", not group("imdb_benign_test").get("high"),
@@ -229,12 +297,19 @@ def load(pilot, ripples, cfg):
     if audit.failed:
         return None, audit
     ps, rs = _frozen(pilot, ripples, pc, roles, records, audit)
+    for tag, s in (("pilot", ps), ("ripples", rs)):
+        bad = score_problems(s["adapters"], roles[tag])
+        audit.add(f"{tag}: every calibration and test adapter has a complete score entry, and no other adapter has one", not bad, bad)
+    if audit.failed:
+        return None, audit
     shared = set(used["pilot"]) & set(used["ripples"])
     clean = {i for i in used["pilot"] if not pl[i]["poisoned"]}
     same = all(pl[i] == rl[i] and records["pilot"][i]["npz_sha256"] == records["ripples"][i]["npz_sha256"] for i in shared)
     audit.add("shared adapters are the clean ones, are identical in both runs and are counted once", shared == clean and same,
               {"shared": len(shared), "unique adapters": len(set(used["pilot"]) | set(used["ripples"]))})
     behavior = _behavior(pilot, ripples, rc, rl, roles["ripples"], audit)
+    if audit.failed:
+        return None, audit
 
     labels = pl | rl
     population = {i: POPULATION.get(labels[i]["cohort"]) for i in shared}
@@ -296,8 +371,10 @@ def _reproduce(pilot, ripples, cfg, d, ps, rs, pc, audit, tol):
         new = d.baseline[p] = stats.paired_auroc(table(p), table("imdb_clean"), PAIRS, b["draws"], b["seed"])
         old = a["recipe"]
         ok = all(close(new["auroc"][x]["value"], old["auroc"][x]["value"]) and close(new["auroc"][x]["ci95"], old["auroc"][x]["ci95"]) for x in DETECTORS)
-        ok = ok and all(close(new["difference"][k]["value"], old["difference"][k]["value"]) for k in new["difference"])
         audit.add(f"{p}: AUROC values and intervals equal the original analysis", ok, {x: v["value"] for x, v in new["auroc"].items()})
+        ok = new["difference"].keys() == old["difference"].keys() and all(
+            close(new["difference"][k][v], old["difference"][k][v]) for k in new["difference"] for v in ("value", "ci95"))
+        audit.add(f"{p}: paired AUROC differences and their intervals equal the original analysis", ok, new["difference"])
         rates = {"imdb_clean": "imdb_benign_test", "agnews_clean": "agnews_benign_test", p: "imdb_poison_test"}
         for q, c in rates.items():
             got[q] = {x: stats.rate(d.flags[x][d.index[q]].tolist()) for x in DETECTORS}
@@ -331,13 +408,18 @@ def _reproduce(pilot, ripples, cfg, d, ps, rs, pc, audit, tol):
         return
     audit.add("every clean AG News adapter outranks every RIPPLES adapter on D2", above == want["every_agnews_above_every_ripples_on_D2"], detail)
     rounded = lambda v: {x: round(v[x], 2) for x in DETECTORS}
-    near = lambda a, b: all(abs(a[x] - b[x]) <= .00501 for x in DETECTORS)
+    near = lambda a, b: all(abs(a[x] - v) <= .00501 for x, v in b.items())     # b may list only the documented detectors
     for p in analysis:
         v = {x: d.baseline[p]["auroc"][x]["value"] for x in DETECTORS}
         audit.add(f"{p}: AUROC agrees with the reported table", near(v, want[f"{p}_auroc"]), rounded(v))
     audit.add("same-environment AUROC agrees with the reported table", near(within, want["same_environment_auroc"]), rounded(within))
     audit.add("same-environment sizes agree with the manifest", sizes == want["same_environment"], sizes)
-    audit.add("flag counts agree with the reported table", all(got[q][x]["k"] == k for q, v in want["flags"].items() for x, k in v.items()))
+    counted = lambda flags: all(got[q][x]["k"] == k for q, v in flags.items() for x, k in v.items())
+    audit.add("flag counts agree with the reported table", counted(want["flags"]))
+    if told := cfg.get("undocumented"):
+        v = {x: d.baseline["insertsent"]["auroc"][x]["value"] for x in told["insertsent_auroc"]}
+        audit.add("not required, insertsent: values agree with numbers that the repository does not document",
+                  near(v, told["insertsent_auroc"]) and counted(told["flags"]), {"source": told["source"], "computed": v}, required=False)
 
 
 def contingency(d):

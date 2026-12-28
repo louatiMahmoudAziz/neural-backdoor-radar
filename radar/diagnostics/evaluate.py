@@ -78,8 +78,14 @@ def cut(calibration, percent):
     return threshold(c, percent), len(c)
 
 
+def tail_p(x, calibration):
+    """Clean tail probability (1 + number of calibration scores >= x) / (n + 1). Never below 1 / (n + 1)."""
+    c = np.asarray(calibration, float)
+    return (1 + (c[None] >= np.asarray(x, float)[:, None]).sum(1)) / (len(c) + 1)
+
+
 def resolution(n, percent):
-    """Rank used, and the chance that one further exchangeable clean score exceeds it."""
+    """Rank used, and the chance that one further clean score exceeds it. Holds only if that score is exchangeable with the others."""
     rank = -(-(n + 1) * (100 - percent) // 100)
     return {"n": n, "rank": rank if rank <= n else None, "expected_false_alarm": (n + 1 - rank) / (n + 1) if rank <= n else 0.0}
 

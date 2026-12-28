@@ -8,7 +8,7 @@ import numpy as np
 from .. import stats
 from ..common import write_text
 from . import measures
-from .evaluate import cut, resolution, undefined_to_none, write_csv
+from .evaluate import cut, resolution, tail_p, undefined_to_none, write_csv
 
 AG, IMDB = "agnews_clean", ("ripples", "imdb_clean")
 
@@ -42,20 +42,30 @@ def one(d, design, s, kinds, percent, cache):
     out = {}
     for k in kinds:
         a, b = imdb[k][s["imdb_cal"][:ci]], ag[k][s["ag_cal"][:ca]]
-        both = cut(np.concatenate([a, b]), percent)[0]
-        t = {"imdb": (cut(a, percent)[0],) * 2, "shared": (both,) * 2, "task": (cut(a, percent)[0], cut(b, percent)[0])}[design["cutoff"]]
-        out[k] = {"imdb": imdb[k], "ag": ag[k], "cut_imdb": t[0], "cut_ag": t[1]}
+        cal = {"imdb": (a, a), "shared": (np.concatenate([a, b]),) * 2, "task": (a, b)}[design["cutoff"]]
+        t = [cut(x, percent)[0] for x in cal]
+        out[k] = {"imdb": imdb[k], "ag": ag[k], "cut_imdb": t[0], "cut_ag": t[1], "cal_imdb": cal[0], "cal_ag": cal[1]}
     return out
 
 
+def assignment(d, design, s):
+    """Sorted adapter IDs per role, limited to the adapters this design really uses."""
+    (fi, fa), (ci, ca) = design["fit"], design["calibration"]
+    rows = {"fit_imdb": s["imdb_fit"][:fi], "fit_agnews": s["ag_fit"][:fa], "calibration_imdb": s["imdb_cal"][:ci],
+            "calibration_agnews": s["ag_cal"][:ca], "evaluation_agnews": s["ag_eval"]}
+    return {k: " ".join(sorted(map(str, d.ids[v]))) for k, v in rows.items()}
+
+
 def repeat(d, part, sizes, designs, cfg):
-    """Rates per repetition and design, and per-adapter totals over repetitions."""
+    """Rates per repetition and design, per-adapter totals over repetitions, and the adapters behind every repetition."""
     kinds, percent, rows = cfg["e6"]["detectors"], cfg["false_alarm_percent"], []
     seen = collections.defaultdict(lambda: {"evaluated": 0, "flagged": 0, "scores": [], "cutoffs": []})
+    splits = []
     fixed = {}   # references that do not change between repetitions
     for r in range(cfg["e6"]["repetitions"]):
         s, cache = split(d, sizes, cfg["seed"], part, r), dict(fixed)
         for n, design in enumerate(designs):
+            splits.append({"design": n, "repetition": r} | assignment(d, design, s))
             for k, x in one(d, design, s, kinds, percent, cache).items():
                 groups = {"ripples": (d.index["ripples"], x["imdb"], x["cut_imdb"]), "imdb_clean": (d.index["imdb_clean"], x["imdb"], x["cut_imdb"]),
                           AG: (s["ag_eval"], x["ag"], x["cut_ag"])}
@@ -67,17 +77,21 @@ def repeat(d, part, sizes, designs, cfg):
                         e["evaluated"] += 1; e["flagged"] += int(v[j] > t); e["scores"].append(v[j]); e["cutoffs"].append(t)
                 row["auroc_ripples_vs_imdb"] = stats.auroc(x["imdb"][d.index["ripples"]], x["imdb"][d.index["imdb_clean"]])
                 row["auroc_ripples_vs_agnews"] = stats.auroc(x["imdb"][d.index["ripples"]], x["ag"][s["ag_eval"]])
+                p, q = tail_p(x["imdb"][d.index["ripples"]], x["cal_imdb"]), tail_p(x["ag"][s["ag_eval"]], x["cal_ag"])
+                row["auroc_ripples_vs_agnews_calibrated"] = stats.auroc(1 - p, 1 - q)
+                row["calibrated_tied_pairs"] = float((p[:, None] == q[None]).mean())
                 rows.append(row)
         whole = tuple(sorted(d.index["fit"]))
         if whole in cache:
             fixed[whole] = cache[whole]
-    return rows, seen
+    return rows, seen, splits
 
 
-METRICS = ("ripples_rate", "imdb_clean_rate", f"{AG}_rate", "auroc_ripples_vs_imdb", "auroc_ripples_vs_agnews", "cutoff_imdb", "cutoff_agnews")
+METRICS = ("ripples_rate", "imdb_clean_rate", f"{AG}_rate", "auroc_ripples_vs_imdb", "auroc_ripples_vs_agnews", "cutoff_imdb", "cutoff_agnews",
+           "auroc_ripples_vs_agnews_calibrated", "calibrated_tied_pairs")
 
 
-def summarize(part, designs, rows, seen, percent, d):
+def summarize(part, designs, rows, seen, splits, percent):
     """Mean and 2.5 to 97.5 percentile over splits. This is split sensitivity, not a population confidence interval."""
     out = []
     for n, design in enumerate(designs):
@@ -86,9 +100,14 @@ def summarize(part, designs, rows, seen, percent, d):
             (fi, fa), (ci, ca) = design["fit"], design["calibration"]
             line = {"part": part, "design": design["name"], "budget": design["budget"], "detector": k, "reference": design["reference"],
                     "cutoff": design["cutoff"], "fit_imdb": fi, "fit_agnews": fa, "calibration_imdb": ci, "calibration_agnews": ca,
-                    "repetitions": len(mine), "distinct_splits": len({tuple(r[m] for m in METRICS) for r in mine})}
+                    "repetitions": len(mine),
+                    "distinct_assignments": len({tuple(v for x, v in s.items() if x != "repetition") for s in splits if s["design"] == n}),
+                    "distinct_numerical_outcomes": len({tuple(r[m] for m in METRICS) for r in mine})}
             sizes = {"imdb": (ci, ci), "shared": (ci + ca,) * 2, "task": (ci, ca)}[design["cutoff"]]
             line |= {f"nominal_false_alarm_{t}": resolution(m, percent)["expected_false_alarm"] for t, m in zip(("imdb", "agnews"), sizes)}
+            line |= {"raw_agnews_ranking_scale": "separate references, raw scores may not be comparable" if design["reference"] == "task" else "one reference",
+                     "calibration_n_imdb_side": sizes[0], "calibration_n_agnews_side": sizes[1], "smallest_tail_p_imdb_side": 1 / (sizes[0] + 1),
+                     "smallest_tail_p_agnews_side": 1 / (sizes[1] + 1)}
             for m in METRICS:
                 v = np.array([r[m] for r in mine], float)
                 line[m] = float(v.mean())
@@ -127,12 +146,14 @@ def contrasts(designs, rows, plan):
 
 
 def run(d, ev, cfg, out):
-    c, result, predicted = cfg["e6"], {}, []
+    c, result, predicted, assignments = cfg["e6"], {}, [], []
     for part, key, file in (("E6A", "calibration_only", "e6_calibration.csv"), ("E6B", "reference_fitting", "e6_references.csv")):
         p = c[key]
-        rows, seen = repeat(d, 0 if part == "E6A" else 1, p["split"], p["designs"], cfg)
-        result[part] = summarize(part, p["designs"], rows, seen, cfg["false_alarm_percent"], d)
+        rows, seen, splits = repeat(d, 0 if part == "E6A" else 1, p["split"], p["designs"], cfg)
+        result[part] = summarize(part, p["designs"], rows, seen, splits, cfg["false_alarm_percent"])
         predicted += predictions(part, p["designs"], seen, d)
+        assignments += [{"part": part, "design": p["designs"][s["design"]]["name"], "budget": p["designs"][s["design"]]["budget"]}
+                        | {k: v for k, v in s.items() if k != "design"} for s in splits]
         write_csv(out / file, result[part])
         if "contrasts" in p:
             result["contrasts"] = contrasts(p["designs"], rows, p["contrasts"])
@@ -142,8 +163,15 @@ def run(d, ev, cfg, out):
     if not np.isclose(frozen["cutoff_imdb"], d.thresholds["D2"], rtol=1e-6):
         raise SystemExit("E6 does not reproduce the frozen D2 cutoff")
     write_csv(out / "e6_out_of_split_predictions.csv", predicted)
+    write_csv(out / "e6_split_assignments.csv", assignments)
     result["resolution"] = [resolution(n, cfg["false_alarm_percent"]) for n in (5, 9, 10, 20, 30)]
     result["split_note"] = "Ranges are percentiles over repeated splits of the same adapters. They show split sensitivity and are not confidence intervals."
+    result["calibration_note"] = "Nominal false alarm rates assume that a new clean adapter is exchangeable with the calibration adapters. A pooled " \
+        "cutoff under a shift between tasks does not guarantee that rate for either task."
+    result["ranking_note"] = "The raw RIPPLES over AG News AUROC is descriptive. With separate references the two scores have different scales and may " \
+        "not be comparable, so it is not an operational cross-task ranking. The calibrated version ranks 1 - p with p = (1 + calibration scores >= x) / " \
+        "(n + 1), from clean calibration adapters only. It has few levels and many ties. Unequal calibration sizes favor the side with more adapters, " \
+        "because its smallest p is lower."
     write_text(out / "e6_summary.json", json.dumps(undefined_to_none(result), indent=1) + "\n")
     from .plots import reference_rates
     reference_rates(result, out / "e6_rates")

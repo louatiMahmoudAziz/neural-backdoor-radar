@@ -142,11 +142,11 @@ def supervised(rows, control, perm, path):
             ax.scatter(x["auroc"], y, s=48, color=COLOR["ripples"], edgecolor="white", zorder=3, label="classifier" if not y else None)
             ax.scatter(x["D2_auroc_same_pairs"], y, s=60, color=INK, marker="|", zorder=4, label="D2, same pairs" if not y else None)
         axes[2].scatter(r["auroc_ripples_vs_agnews_unseen"], y, s=48, color=COLOR["agnews_clean"], edgecolor="white", zorder=3)
-    for ax, t in zip(axes, (f"RIPPLES over IMDB clean\n{main[0]['positives']} and {main[0]['negatives']} adapters", "same training setup only",
+    for ax, t in zip(axes, (f"RIPPLES over IMDB clean\n{main[0]['positives']} and {main[0]['negatives']} adapters", "matched pairs, same setup",
                             "RIPPLES over AG News,\nnever used for training")):
         ax.axvline(.5, color=MUTED, lw=1, ls=(0, (4, 3))); ax.set_xlim(-.03, 1.03); ax.set_title(t, fontsize=9); ax.grid(axis="x", color=GRID, lw=.8)
         ax.set_xlabel("AUROC, held out")
     axes[0].set_yticks(range(len(main)), [f"{r['representation']} ({r['inputs']})" for r in main]); axes[0].invert_yaxis()
     fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower left", ncols=2, frameon=False, fontsize=8)
-    fig.suptitle("E7: supervised diagnostic (bars: 95% adapter bootstrap; well below 0.5 is not a reversed signal)", x=.01, ha="left")
+    fig.suptitle("E7: supervised diagnostic (bars: 95% adapter bootstrap, fitted fold models held fixed)", x=.01, ha="left")
     _save(fig, path); plt.close(fig)

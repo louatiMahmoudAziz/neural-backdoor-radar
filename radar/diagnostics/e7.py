@@ -2,16 +2,20 @@
 
 Classes are verified RIPPLES and clean IMDB test adapters. AG News is never used for fitting. The classifier is ridge regression on
 labels +1 and -1 with equal class weight, standardized inside each training fold, with fixed penalties. Its inputs are deviations
-from the original clean fit set and nothing else.
+from the original clean fit set and nothing else. Only the end-to-end environment holdout refits that reference.
 
 AUROC only compares a positive and a negative adapter held out from the same fitted model. Decision values of different fold models
 are never pooled. W and M accumulate, per pair, the wins and the number of such comparisons."""
+import copy, multiprocessing, os
 import numpy as np
 from .. import stats
 from . import measures
-from .evaluate import _ci, _draw_means, counts, counts_within, pair_mean, wins, write_csv
+from .evaluate import _ci, _draw_means, counts, counts_within, cut, pair_mean, wins, write_csv
 
 AG = "agnews_clean"
+MATCHED = "same-environment pairs, cross-validated"
+FIXED = "Classifier-only environment holdout with fixed reference"
+STRICT = "End-to-end environment holdout"
 
 
 def representations(d, cfg):
@@ -162,36 +166,75 @@ def _strata(env, y):
 
 
 def environment_control(d, X, cfg):
-    """Pairs from one environment only, and whole environments held out."""
+    """Matched pairs: only comparisons inside one environment count."""
     c, (i, y, shared) = cfg["e7"], shared_rows(d)
     d2, env, rows = d.b.max(1)[i], d.env[i], []
-    size = {e: (int((y & (env == e)).sum()), int((~y & (env == e)).sum())) for e in shared}
-    for e in sorted(set(d.env[d.index["imdb_clean"]]) | set(d.env[d.index["ripples"]])):
-        if e not in shared:
-            rows.append({"analysis": "held-out environment", "held_out": e, "status": "not evaluable: only one class occurs there",
-                         "positives": int((d.of("env", "ripples") == e).sum()), "negatives": int((d.of("env", "imdb_clean") == e).sum())})
-    if len(shared) == 0:
+    if not shared:
         return rows
     W0, flag = wins(d2[y], d2[~y])[0], d2 > d.thresholds["D2"]
     P, N = counts_within(env[y], env[~y], cfg["bootstrap"]["draws"], cfg["bootstrap"]["seed"])
     for name, x in X.items():
         o = cross_validate(x[i], y, _strata(env, y), c["alpha_primary"], c["folds"], c["repeats"], [cfg["seed"], 7, 1], pairs=_within(d, i, y))
-        rows.append({"analysis": "same-environment pairs, cross-validated", "representation": name, "inputs": x.shape[1], "status": "ok"}
+        rows.append({"analysis": MATCHED, "representation": name, "inputs": x.shape[1], "status": "ok"}
                     | _line(o, y, P, N, W0, flag))
-        for e in shared:
-            test, line = env == e, {"analysis": "held-out environment", "held_out": e, "representation": name, "inputs": x.shape[1],
-                                    "positives": size[e][0], "negatives": size[e][1]}
-            train = y[~test]
-            if len(train) == 0 or min(train.sum(), (~train).sum()) < 2:
-                rows.append(line | {"status": "not evaluable: too few training adapters of one class"})
-                continue
-            v = decide(fit(x[i][~test], train, c["alpha_primary"]), x[i][test])
-            t = y[test]
-            sens, spec = stats.rate((v[t] > 0).tolist()), stats.rate((v[~t] <= 0).tolist())
-            rows.append(line | {"status": "ok", "training_positives": int(train.sum()), "training_negatives": int((~train).sum()),
-                                "pairs": int(t.sum() * (~t).sum()), "auroc": stats.auroc(v[t], v[~t]), "D2_auroc_same_pairs": stats.auroc(d2[test][t], d2[test][~t]),
-                                "sensitivity": sens["rate"], "specificity": spec["rate"], "balanced_accuracy": (sens["rate"] + spec["rate"]) / 2})
     return rows
+
+
+def against(d, rows):
+    """The same adapters, measured against a reference fitted on the given rows only."""
+    out = copy.copy(d)
+    out.ref = measures.reference(d.F[rows])
+    out.z = measures.signed(d.F, out.ref)
+    out.b = measures.block_scores(out.z)
+    return out
+
+
+def holdout(d, e, cfg, strict):
+    """Train without environment e and evaluate on it. Returns one row per input set and one per held-out adapter.
+
+    strict also removes e from the clean reference and from the calibration set, so nothing measured on e shapes any input or cutoff.
+    Otherwise the frozen reference and cutoff are used, and only the classifier is blind to e."""
+    c, (i, y, _) = cfg["e7"], shared_rows(d)
+    test, name = d.env[i] == e, STRICT if strict else FIXED
+    fit_rows, cal_rows = (r[d.env[r] != e] if strict else r for r in (d.index["fit"], d.index["calibration"]))
+    size = {"positives": int((d.of("env", "ripples") == e).sum()), "negatives": int((d.of("env", "imdb_clean") == e).sum()),
+            "reference_original": len(d.index["fit"]), "reference_used": len(fit_rows),
+            "reference_from_held_out_environment": int((d.env[fit_rows] == e).sum()),
+            "calibration_original": len(d.index["calibration"]), "calibration_used": len(cal_rows),
+            "calibration_from_held_out_environment": int((d.env[cal_rows] == e).sum())}
+    line, train = {"analysis": name, "held_out": e} | size, y[~test]
+    why = "only one class occurs there" if not (size["positives"] and size["negatives"]) else \
+        "too few training adapters of one class" if min(train.sum(), (~train).sum()) < 2 else \
+        "too few clean reference adapters remain" if len(fit_rows) < 2 else None
+    if why:
+        return [line | {"status": f"not evaluable: {why}"}], []
+    o = against(d, fit_rows) if strict else d
+    d2, t, rows, predicted = o.b.max(1), y[test], [], []
+    cutoff = cut(d2[cal_rows], cfg["false_alarm_percent"])[0]
+    held = d2[i][test]
+    s0, c0 = stats.rate((held[t] > cutoff).tolist()), stats.rate((held[~t] <= cutoff).tolist())
+    for r, x in representations(o, cfg).items():
+        v = decide(fit(x[i][~test], train, c["alpha_primary"]), x[i][test])
+        sens, spec, a, b = stats.rate((v[t] > 0).tolist()), stats.rate((v[~t] <= 0).tolist()), stats.auroc(v[t], v[~t]), stats.auroc(held[t], held[~t])
+        rows.append(line | {"representation": r, "inputs": x.shape[1], "status": "ok", "training_positives": int(train.sum()),
+                            "training_negatives": int((~train).sum()), "pairs": int(t.sum() * (~t).sum()), "auroc": a, "D2_auroc_same_pairs": b,
+                            "auroc_minus_D2": a - b, "sensitivity": sens["rate"], "specificity": spec["rate"],
+                            "balanced_accuracy": (sens["rate"] + spec["rate"]) / 2, "D2_cutoff": cutoff,
+                            "D2_sensitivity": f"{s0['k']}/{s0['n']}", "D2_specificity": f"{c0['k']}/{c0['n']}"})
+        predicted += [{"analysis": name, "held_out": e, "representation": r, "adapter": d.ids[j], "population": d.population[j],
+                       "decision_value": v[n], "called_backdoor": bool(v[n] > 0), "D2": held[n], "D2_cutoff": cutoff}
+                      for n, j in enumerate(i[test])]
+    return rows, predicted
+
+
+def environment_holdouts(d, cfg):
+    """Both holdout analyses for every environment that occurs in either class."""
+    rows, predicted = [], []
+    for strict in (False, True):
+        for e in sorted(set(d.of("env", "imdb_clean")) | set(d.of("env", "ripples"))):
+            a, b = holdout(d, e, cfg, strict)
+            rows += a; predicted += b
+    return rows, predicted
 
 
 def permute_within(y, env, rng):
@@ -203,31 +246,73 @@ def permute_within(y, env, rng):
     return out
 
 
-def permutation(d, X, cfg):
-    """Labels are exchanged inside environments only. The statistic is the same-environment cross-validated AUROC."""
+def _cpus():
+    """CPUs granted to this job. The result does not depend on it."""
+    seen = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else 1
+    return max(1, min(seen, int(os.environ.get("SLURM_CPUS_PER_TASK") or seen), 8))
+
+
+_work = None   # set just before the workers are forked
+
+
+def _call(t):
+    return _work(t)
+
+
+def _spread(work, n):
+    """[work(0), ..., work(n - 1)], on several CPUs where forking is available."""
+    global _work
+    if _cpus() == 1 or "fork" not in multiprocessing.get_all_start_methods():
+        return [work(t) for t in range(n)]
+    _work = work
+    try:
+        with multiprocessing.get_context("fork").Pool(_cpus()) as pool:
+            return pool.map(_call, range(n), chunksize=4)
+    finally:
+        _work = None
+
+
+def permutation(d, X, cfg, control):
+    """Upper-tail test of the matched-pair AUROC. Labels are exchanged inside environments only.
+
+    One fixed function of the labels, with the same fold seeds as environment_control, gives the observed and every null value. With
+    equal repeats the observed value is therefore the descriptive matched-pair AUROC itself."""
     c, (i, y, shared) = cfg["e7"], shared_rows(d)
-    env, d2 = d.env[i], d.b.max(1)[i]
-
-    def statistic(y, seed):
-        pairs = (env[y][:, None] == env[~y][None]).astype(float)
-        out = {}
-        for name, x in X.items():
-            o = cross_validate(x[i], y, _strata(env, y), c["alpha_primary"], c["folds"], c["permutation_repeats"], seed, pairs=pairs)
-            out[name] = pair_mean(o["W"], (o["M"] > 0).astype(float))
-        return out | {"D2, not trained": pair_mean(wins(d2[y], d2[~y])[0], pairs)}
-
     if not shared:
         return {"status": "not evaluable: no environment holds both classes"}
-    seen = statistic(y, [cfg["seed"], 7, 2])
-    null = [statistic(permute_within(y, env, np.random.default_rng([cfg["seed"], 7, 3, t])), [cfg["seed"], 7, 4, t]) for t in range(c["permutations"])]
+    env, d2 = d.env[i], d.b.max(1)[i]
+
+    def statistic(y):
+        pairs, out = (env[y][:, None] == env[~y][None]).astype(float), {}
+        for name, x in X.items():
+            o = cross_validate(x[i], y, _strata(env, y), c["alpha_primary"], c["folds"], c["permutation_repeats"], [cfg["seed"], 7, 1], pairs=pairs)
+            M = (o["M"] > 0).astype(float)
+            out[name] = (pair_mean(o["W"], M), int(M.sum()))
+        return out | {"D2, not trained": (pair_mean(wins(d2[y], d2[~y])[0], pairs), int(pairs.sum()))}
+
+    seen = statistic(y)
+    null = _spread(lambda t: statistic(permute_within(y, env, np.random.default_rng([cfg["seed"], 7, 3, t]))), c["permutations"])
     trained, eps = list(X), 1e-12
-    best = [max(n[k] for k in trained) for n in null]
+    best = [max(n[k][0] for k in trained) for n in null]
     tail = lambda values, v: (1 + sum(x >= v - eps for x in values)) / (1 + len(values))
+    described = {r["representation"]: r for r in control if r["analysis"] == MATCHED}
+    results = {}
+    for k in seen:
+        v, r = [n[k][0] for n in null], described.get(k)
+        results[k] = {"descriptive_auroc": r["auroc"] if r else None, "descriptive_repeats": c["repeats"] if r else None,
+                      "descriptive_pairs_evaluated": r["pairs"] if r else None,
+                      "observed": seen[k][0], "observed_repeats": c["permutation_repeats"] if r else None, "observed_pairs_evaluated": seen[k][1],
+                      "null_mean": float(np.mean(v)), "null_95th_percentile": float(np.quantile(v, .95)),
+                      "null_pairs_evaluated_min": min(n[k][1] for n in null), "p": tail(v, seen[k][0]),
+                      "p_adjusted_over_representations": tail(best, seen[k][0]) if k in trained else None}
     return {"status": "ok", "permutations": len(null), "repeats_per_permutation": c["permutation_repeats"], "adapters": len(i),
-            "statistic": "cross-validated AUROC over same-environment pairs, labels permuted inside environments",
-            "results": {k: {"observed": seen[k], "null_mean": float(np.mean([n[k] for n in null])),
-                            "null_95th_percentile": float(np.quantile([n[k] for n in null], .95)), "p": tail([n[k] for n in null], seen[k]),
-                            "p_adjusted_over_representations": tail(best, seen[k]) if k in trained else None} for k in seen}}
+            "eligible_matched_pairs": int(_within(d, i, y).sum()), "smallest_possible_p": 1 / (1 + len(null)),
+            "statistic": "Cross-validated AUROC over matched pairs, which are RIPPLES and clean IMDB adapters from one environment. The same "
+                         "function with the same fold seeds is applied to the observed and to every permuted labeling.",
+            "null": "Labels are exchangeable inside each environment. Class counts per environment are kept.",
+            "alternative": "Upper tail only: AUROC higher than under exchangeable labels. A low AUROC is not tested.",
+            "scope": "The p-values belong to 'observed' only, not to the all-environment classifier result in e7_supervised.csv.",
+            "adjustment": "Maximum over the trained representations within each permutation.", "results": results}
 
 
 def run(d, ev, cfg, out):
@@ -237,7 +322,11 @@ def run(d, ev, cfg, out):
     from .plots import supervised
     X = representations(d, cfg)
     rows, predicted = primary(d, X, cfg)
-    control, perm = environment_control(d, X, cfg), permutation(d, X, cfg)
+    control = environment_control(d, X, cfg)
+    perm = permutation(d, X, cfg, control)
+    held, held_predictions = environment_holdouts(d, cfg)
+    control += held
+    write_csv(out / "e7_environment_holdout_predictions.csv", held_predictions)
     write_csv(out / "e7_supervised.csv", rows)
     write_csv(out / "e7_predictions.csv", predicted)
     write_csv(out / "e7_environment_control.csv", control)
