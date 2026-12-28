@@ -1,5 +1,5 @@
 """GPU hours. Every E8 allocation is written down before it can start and is charged with what Slurm reports, or in full if Slurm reports nothing."""
-import contextlib, os, shutil, subprocess, time
+import contextlib, os, shutil, socket, subprocess, time
 from ..common import read_json, write_json
 
 ENDED = ("COMPLETED", "FAILED", "TIMEOUT", "CANCELLED", "NODE_FAIL", "OUT_OF_MEMORY", "PREEMPTED", "BOOT_FAIL", "DEADLINE")
@@ -18,10 +18,17 @@ def earlier_hours(p):
     return {"recorded_hours": known, "uncertain_hours_at_most": uncertain, "attempts": rows}
 
 
-def ledgers(p):
-    """All E8 ledgers beside the pilot run, so that a new output directory does not start a new budget."""
-    found = {f.resolve() for f in p.pilot.parent.glob("*/gpu_ledger.json")} | {(p.out / "gpu_ledger.json").resolve()}
-    return [x for f in sorted(found) if f.is_file() for x in read_json(f)]
+def folder(p):
+    """One shared budget per pilot run. It does not depend on the E8 output directory, so RADAR_E8 cannot reset it."""
+    return p.pilot.parent / f"{p.pilot.name}-e8-gpu-budget"
+
+
+def ledger(p):
+    """Every E8 reservation in the order in which it was made. The numbered files are written once and never changed."""
+    files = sorted(folder(p).glob("[0-9]*.json"))
+    if [f.name for f in files] != [f"{n:04d}.json" for n in range(1, len(files) + 1)]:
+        raise SystemExit(f"A reservation is missing in {folder(p)}. The GPU budget cannot be checked, so nothing is submitted.")
+    return [read_json(f) for f in files]
 
 
 def slurm(job):
@@ -34,10 +41,10 @@ def slurm(job):
         return None
 
 
-def charges(p):
+def charges(p, reserved=None):
     """Hours of every earlier E8 allocation. active holds jobs that may still run."""
     rows, active = [], []
-    for x in ledgers(p):
+    for x in ledger(p) if reserved is None else reserved:
         seen = slurm(x["job"])
         ended = seen is not None and seen[0] in ENDED
         if seen is not None and not ended:
@@ -46,16 +53,16 @@ def charges(p):
     return rows, active
 
 
-def allowance(p, hours_left):
+def allowance(p, hours_left, reserved=None):
     """Whole minutes that the next GPU job may use. Stops when that is too little."""
-    b, (rows, active), before = p.own["budget"], charges(p), earlier_hours(p)
+    b, (rows, active), before = p.own["budget"], charges(p, reserved), earlier_hours(p)
     if active:
         raise SystemExit(f"E8 GPU jobs may still be queued or running: {active}. Wait for them or cancel them first.")
     used = sum(r["charged_hours"] for r in rows)
     most = b["project_gpu_hours"] - before["recorded_hours"] - used
     if hours_left > most + 1e-9:
         raise SystemExit(f"You confirmed {hours_left:g} remaining GPU hours, but the recorded jobs leave at most {most:.2f} of {b['project_gpu_hours']}. Check Slurm accounting.")
-    # The first confirmation stays a limit for the whole experiment.
+    # The first confirmation ever made stays a limit for the whole experiment, whatever directory or value came later.
     total = min([b["gpu_hours"]] + [r["hours_left"] for r in rows[:1]])
     minutes = int(min(b["job_minutes"], 60 * min(total - used, hours_left)) + 1e-9)
     if minutes < b["minimum_minutes"]:
@@ -64,19 +71,25 @@ def allowance(p, hours_left):
 
 
 def reserve(p, job, minutes, hours_left):
-    """Append only. Called while the jobs are still held."""
-    path = p.out / "gpu_ledger.json"
-    old = read_json(path) if path.exists() else []
-    if minutes > allowance(p, hours_left) or any(x["job"] == str(job) for x in old):
+    """Append one reservation while the jobs are still held. Of several simultaneous calls that saw the same budget, only one can create the
+    next file. This also holds between login nodes, because creating a link to an existing name always fails."""
+    old = ledger(p)
+    if minutes < 1 or minutes > allowance(p, hours_left, old) or any(x["job"] == str(job) for x in old):
         raise SystemExit("The reservation does not fit the GPU budget")
-    write_json(path, old + [{"job": str(job), "minutes": minutes, "hours_left": hours_left, "time": time.time()}])
+    tmp = folder(p) / f".{socket.gethostname()}.{os.getpid()}.{job}.tmp"
+    write_json(tmp, {"job": str(job), "minutes": minutes, "hours_left": hours_left, "out": str(p.out), "time": time.time()})
+    try:
+        os.link(tmp, folder(p) / f"{len(old) + 1:04d}.json")
+    except FileExistsError:
+        raise SystemExit("Another E8 job reserved GPU time at the same moment. This reservation was not made.")
+    finally:
+        tmp.unlink()
 
 
 def granted(p, job):
-    path = p.out / "gpu_ledger.json"
-    row = next((x for x in (read_json(path) if path.exists() else []) if x["job"] == str(job)), None)
-    if row is None:
-        raise SystemExit(f"Job {job} has no GPU reservation. Use slurm/submit_e8.sh.")
+    row = next((x for x in ledger(p) if x["job"] == str(job)), None)
+    if row is None or row["out"] != str(p.out):
+        raise SystemExit(f"Job {job} has no GPU reservation for {p.out}. Use slurm/submit_e8.sh.")
     return row["minutes"]
 
 
@@ -116,4 +129,5 @@ def report(p):
             f"Jobs that never wrote a status file are not visible here. At most {left:.2f} of {b['project_gpu_hours']} h can remain.",
             f"E8 so far: {used:.2f} h charged" + (f", may still run: {active}" if active else "") + ".",
             f"E8 limit: {b['gpu_hours']:g} GPU hour in total over all attempts, one H100, at most {b['job_minutes']} minutes per job.",
+            f"Every reservation is kept in {folder(p)}, for all output directories.",
             "Compare with Slurm accounting, then pass the hours that really remain with --gpu-hours-left."]

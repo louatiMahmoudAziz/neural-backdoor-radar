@@ -115,7 +115,7 @@ bash slurm/submit_e8.sh --gpu-hours-left 5
 ```
 
 This submits a CPU job (all hashes, F again, probes), one H100 job and a CPU job (tables, figures, summary). All E8 GPU jobs together may use one
-hour, including failed ones. The budget is kept in `gpu_ledger.json`, so do not delete it. Submitting again resumes finished work if inputs, config
+hour, including failed ones. The budget is kept in `$RADAR_RUN-e8-gpu-budget` for all output directories, so do not delete it. Submitting again resumes finished work if inputs, config
 and code are unchanged. Everything is written to `$RADAR_RUN-e8-v1`. Start with `e8_summary.md`.
 
 ## Run on the cluster

@@ -1,5 +1,5 @@
 """Small synthetic models and adapters check the E8 code. None of these numbers is evidence about PADBench."""
-import copy, json, os, re, subprocess, sys
+import copy, json, os, re, subprocess, sys, threading
 import numpy as np, pytest, torch
 import test_diagnostics as T
 from radar import behavior as B
@@ -211,6 +211,52 @@ def test_first_confirmation_stays_a_limit(purse):
     budget.reserve(p, 1, 30, .5)
     state["1"] = ("FAILED", 600)
     assert budget.allowance(p, 5) == 20
+
+
+def test_budget_uses_the_order_of_reservations_and_not_of_directories(purse, tmp_path):
+    p, state = purse
+    p.out = tmp_path / "run-e8-z"
+    budget.reserve(p, 1, 30, .5)
+    state["1"] = ("FAILED", 600)
+    p.out = tmp_path / "elsewhere" / "deep" / "a"                        # sorts first and is not beside the pilot run
+    budget.reserve(p, 2, 20, 5)
+    state["2"] = ("FAILED", 600)
+    assert budget.allowance(p, 5) == 10
+    p.out = tmp_path / "run-e8-0"
+    assert budget.allowance(p, 5) == 10 and [x["job"] for x in budget.ledger(p)] == ["1", "2"]
+    with pytest.raises(SystemExit, match="does not fit"):
+        budget.reserve(p, 3, 11, 5)
+    with pytest.raises(SystemExit, match="no GPU reservation for"):      # the grant belongs to one output directory
+        budget.granted(p, 2)
+    (budget.folder(p) / "0001.json").unlink()
+    with pytest.raises(SystemExit, match="reservation is missing"):
+        budget.allowance(p, 5)
+
+
+def test_simultaneous_reservations_cannot_share_the_same_minutes(purse, tmp_path, monkeypatch):
+    p, _ = purse
+    n, real, results = 6, budget.allowance, []
+    barrier = threading.Barrier(n)
+
+    def slow(*a):
+        minutes = real(*a)
+        barrier.wait(30)                                                  # everyone has seen the full budget before anyone writes
+        return minutes
+    monkeypatch.setattr(budget, "allowance", slow)
+
+    def go(job):
+        q = copy.copy(p); q.out = tmp_path / f"run-e8-{job}"
+        try:
+            budget.reserve(q, job, 60, 5)
+            results.append("reserved")
+        except SystemExit as e:
+            results.append(str(e))
+    jobs = [threading.Thread(target=go, args=(j,)) for j in range(n)]
+    [t.start() for t in jobs]; [t.join(60) for t in jobs]
+    assert len(results) == n and results.count("reserved") == 1 and sum("same moment" in r for r in results) == n - 1
+    assert len(budget.ledger(p)) == 1 and [f.name for f in budget.folder(p).iterdir()] == ["0001.json"]
+    with pytest.raises(SystemExit, match="Only 0 GPU minutes"):
+        real(p, 5)
 
 
 def test_attempt_records_failures_and_runs_once(purse):
@@ -557,7 +603,7 @@ def test_time_limit_stops_with_a_cost_report(done, tmp_path, monkeypatch):
     p, _ = done
     subprocess.run(["cp", "-a", f"{p.out}/.", str(tmp_path / "copy")], check=True)
     q = flow.Paths(*p.earlier, p.base, tmp_path / "copy", p.pilot.parent / "e8.json")
-    subprocess.run(["rm", "-r", str(q.out / "adapters"), str(q.out / "stages" / "extract.json"), str(q.out / "gpu_ledger.json")], check=True)
+    subprocess.run(["rm", "-r", str(q.out / "adapters"), str(q.out / "stages" / "extract.json")], check=True)
     prepared, index = (read_json(q.out / "stages" / f"{n}_result.json") for n in ("prepare", "cache"))
     record = {}
     with pytest.raises(SystemExit, match="does not fit .* 113 adapters are left"):
@@ -566,6 +612,83 @@ def test_time_limit_stops_with_a_cost_report(done, tmp_path, monkeypatch):
     monkeypatch.setenv("SLURM_JOB_ID", "555")
     with pytest.raises(SystemExit, match="no GPU reservation"):
         extract.run(q)
+
+
+def partial_copy(p, out, keep):
+    """An E8 run that stopped after some adapters, with a finished cache."""
+    subprocess.run(["cp", "-a", f"{p.out}/.", str(out)], check=True)
+    q = flow.Paths(*p.earlier, p.base, out, p.pilot.parent / "e8.json")
+    for f in [*(q.out / "stages").glob("extract*"), *sorted((q.out / "adapters").iterdir())[2 * keep:]]:
+        f.unlink()
+    return q
+
+
+def count_reads(monkeypatch):
+    real, calls = extract.read_adapter, []
+    monkeypatch.setattr(extract, "read_adapter", lambda *a: calls.append(a) or real(*a))
+    return calls
+
+
+def other_activations(monkeypatch, factor):
+    """A base that gives slightly different activations under the same settings, as another GPU could."""
+    real = cache.load_model
+
+    def load(*a):
+        model = real(*a)
+        model.model.embed_tokens.weight.data[:, 0] *= factor
+        return model
+    monkeypatch.setattr(cache, "load_model", load)
+
+
+def energies(p):
+    return {f.name: dict(np.load(f)) for f in sorted((p.out / "adapters").glob("*.npz"))}
+
+
+def test_partial_measurements_survive_only_an_identical_cache(done, tmp_path, monkeypatch):
+    p, _ = done
+    calls = count_reads(monkeypatch)
+    same = partial_copy(p, tmp_path / "same", 40)
+    f = sorted((same.out / "cache").glob("*.npy"))[3]
+    x = np.load(f); x[0, 0] += 1; np.save(f, x)                          # corrupted, then rebuilt with equal content
+    gpu_job(same, 201, monkeypatch, 5)
+    assert len(calls) == 74 and read_json(same.out / "gpu_attempts" / "201.json")["measurements_not_reusable"] == 0
+    a, b = energies(p), energies(same)
+    assert a.keys() == b.keys() and all(np.array_equal(a[i][k], b[i][k]) for i in a for k in a[i])
+
+    calls.clear()
+    changed = partial_copy(p, tmp_path / "changed", 40)
+    (sorted((changed.out / "cache").glob("*.npy"))[3]).write_bytes(b"x")
+    other_activations(monkeypatch, 1.01)
+    gpu_job(changed, 202, monkeypatch, 5)
+    old, new = (read_json(q.out / "stages" / "cache_result.json") for q in (p, changed))
+    assert old["key"] == new["key"] and old["sha256"] != new["sha256"]    # the settings are equal, the activations are not
+    assert len(calls) == 114 and read_json(changed.out / "gpu_attempts" / "202.json")["measurements_not_reusable"] == 40
+    c = energies(changed)
+    assert all(not np.array_equal(a[i]["T"], c[i]["T"]) and np.array_equal(a[i]["E"], c[i]["E"]) for i in a)
+
+
+def test_finished_measurements_are_replaced_with_a_new_cache(done, tmp_path, monkeypatch, capsys):
+    p, _ = done
+    subprocess.run(["cp", "-a", f"{p.out}/.", str(tmp_path / "copy")], check=True)
+    q = flow.Paths(*p.earlier, p.base, tmp_path / "copy", p.pilot.parent / "e8.json")
+    assert flow.measurements_current(q.out)
+    (q.out / "stages" / "cache.json").unlink()
+    assert not flow.measurements_current(q.out)                           # so the submit script asks for a GPU job again
+    before = {n: file_sha256(q.out / f"{n}.csv") for n in ("clean_scores", "supervised_ranking")}
+    calls = count_reads(monkeypatch)
+    other_activations(monkeypatch, 1.5)
+    real = extract.measure_all
+    monkeypatch.setattr(extract, "measure_all", lambda *a: pytest.fail("no time"))
+    with pytest.raises(BaseException, match="no time"):
+        gpu_job(q, 203, monkeypatch, 5)
+    with pytest.raises(SystemExit, match="extract is not finished"):      # new cache, old measurements
+        cli.evaluate(q)
+    monkeypatch.setattr(extract, "measure_all", real)
+    gpu_job(q, 204, monkeypatch, 5)
+    assert len(calls) == 114
+    cli.evaluate(q)
+    assert "supervised: its input changed" in capsys.readouterr().out
+    assert all(file_sha256(q.out / f"{n}.csv") != h for n, h in before.items())
 
 
 def copy_world(world, root):
@@ -618,20 +741,64 @@ def test_preflight(world, tmp_path):
     assert "adapter_config.json" in text and "tokenizer.model" in text and "no recorded identity" in text and not p.out.exists()
 
 
-def test_reading_follows_the_numbers(done):
+def scenario(done, gain, strict_gain=None):
+    """Change every F+U measure against F and each control by a chosen amount. gain(minus, measure, panel) is positive for better."""
     p, _ = done
     clean, sup = (read_json(p.out / "stages" / f"{n}_result.json") for n in ("clean", "supervised"))
-    for r in clean["contrasts"]:
-        r |= {"A": .2, "A_lo": .1, "A_hi": .3}
-    better = lambda good: [c.update(change=(-.1 if "false" in c["measure"] else .1) * (1 if good else -1)) for c in sup["contrasts"] if c["input"] == "F+U"]
-    better(True)
-    text = " ".join(summary.readings(p.own, clean, sup))
-    assert "ranks RIPPLES above clean IMDB better than the isotropic control" in text and "consistent over the panels" in text and "not proof of a mechanism" in text
-    better(False)
-    for r in clean["contrasts"]:
-        r |= {"A_lo": -.1}
-    text = " ".join(summary.readings(p.own, clean, sup))
-    assert "has not shown directional information" in text and "not a consistent gain" in text
+    for c in sup["changes"] + sup["contrasts"]:
+        if c["input"] == "F+U":
+            c["change"] = gain(c["minus"], c["measure"], c["panel"]) * (-1 if "false" in c["measure"] else 1)
+    if strict_gain is not None:
+        for r in sup["strict_holdout"]:
+            up = strict_gain if r["input"] == "F+U" else 0
+            r |= {"auroc": .5 + up, "auroc_ripples_vs_agnews": .5 + up}
+            r |= {f"{g}_flagged": r[f"{g}_n"] * (.5 + s * up) for g, s in (("ripples", 1), ("imdb_clean", -1), ("agnews", -1))}
+    lines = {x.split("**")[1].split(",")[0].rstrip("."): x for x in summary.readings(p.own, clean, sup)}
+    return lines, summary.judge(p.own, sup)
+
+
+LAST = "Is the functional information complementary to F?"
+
+
+def test_loss_against_f_is_never_called_complementary(done):
+    lines, j = scenario(done, lambda minus, k, panel: -.1 if minus == "F" else .1, .1)
+    assert not j["over_F"] and all(j["over_controls"].values())
+    assert "F+U is worse than F" in lines["Increment over F"] and "P: deteriorates (0 better, 8 worse)" in lines["Increment over F"]
+    assert "improves on both controls in every panel" in lines["Against the 320-number controls"]
+    assert "worse without a measured gain" in lines["Detection against false alarms"]
+    assert "improves on both controls but not on F" in lines[LAST] and "not shown" in lines[LAST] and "preliminary evidence" not in " ".join(lines.values())
+
+
+def test_complementary_wording_needs_every_condition(done):
+    good = lambda minus, k, panel: .1
+    lines, j = scenario(done, good, .1)
+    assert "preliminary evidence" in lines[LAST] and "not significance tests" in lines[LAST] and "better without a measured cost" in lines["Detection against false alarms"]
+    assert "strict holdouts: improves in 6 of 6" in lines["Consistency over panels and environments"]
+    lines, _ = scenario(done, good, -.1)                                                        # fails in the strict holdouts
+    assert "not without losses" in lines[LAST] and "preliminary evidence" not in lines[LAST] and "strict holdouts: deteriorates in 6 of 6" in lines["Consistency over panels and environments"]
+    lines, _ = scenario(done, lambda minus, k, panel: -.1 if minus == "F" and panel == "R" else .1, .1)      # fails in one panel
+    assert "but not on F in every panel" in lines[LAST] and "R: deteriorates" in lines["Increment over F"]
+    lines, _ = scenario(done, lambda minus, k, panel: 0 if minus == "F+Udiag" else .1, .1)
+    assert "but not on F+Udiag" in lines[LAST] and "not specific" in lines[LAST]
+    lines, _ = scenario(done, lambda minus, k, panel: .0199, 0)
+    assert "neither" in lines[LAST] and "P: unchanged" in lines["Increment over F"]
+    lines, _ = scenario(done, lambda minus, k, panel: -.1 if "agnews_false" in k else .1 if "sensitivity" in k else 0, 0)
+    assert "a trade-off" in lines["Detection against false alarms"] and "P: mixed (2 better, 2 worse)" in lines["Increment over F"] and "neither" in lines[LAST]
+    assert "Ranking alone in panel P: unchanged" in lines["Increment over F"]
+
+
+def test_undefined_changes_are_not_counted_as_unchanged():
+    assert summary.outcome([None, float("nan")], .02)["outcome"] == "undefined"
+    assert summary.outcome([None, .1, 0], .02) == {"outcome": "improves", "better": 1, "worse": 0, "unchanged": 1, "undefined": 1}
+
+
+def test_clean_only_reading_follows_the_interval(done):
+    p, _ = done
+    clean, sup = (read_json(p.out / "stages" / f"{n}_result.json") for n in ("clean", "supervised"))
+    for lo, text in ((.1, "better than the isotropic control"), (-.1, "has not shown directional information")):
+        for r in clean["contrasts"]:
+            r |= {"A": .2, "A_lo": lo, "A_hi": .3}
+        assert text in " ".join(summary.readings(p.own, clean, sup))
 
 
 def test_reviewed_code_and_production_config_are_unchanged():

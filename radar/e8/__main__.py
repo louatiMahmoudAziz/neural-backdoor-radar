@@ -18,6 +18,8 @@ PACKAGES = ("torch", "transformers", "tokenizers", "safetensors", "pyarrow", "ma
 def check(p):
     """File availability only. Nothing large is read."""
     problems = v1_cli.check(p.pilot, p.ripples, p.out) + source.missing(p.diagnostics) + [f"missing: {p.e7b / f}" for f in flow.E7B_NEEDED if not (p.e7b / f).is_file()]
+    if p.out == budget.folder(p) or budget.folder(p) in p.out.parents:
+        problems.append(f"the output directory must not be the GPU budget directory: {p.out}")
     if any(p.out == r or r in p.out.parents or p.out in r.parents for r in (p.diagnostics, p.e7b, p.base)):
         problems.append(f"the output directory must be outside the earlier runs and the base model: {p.out}")
     if (p.pilot / "config.frozen.json").is_file():
@@ -119,6 +121,14 @@ def evaluate(p):
     started = time.time()
     flow.open_run(p)
     prepared, index, extracted = (flow.need(p.out, n) for n in ("prepare", "cache", "extract"))
+    if not flow.measurements_current(p.out):
+        raise SystemExit("The measurements belong to other activations than the ones in the cache. Submit again with slurm/submit_e8.sh.")
+    # Tables and scores from superseded measurements are never reused.
+    measurements = file_sha256(p.out / "stages" / "extract.json")
+    for n in ("tables", "clean", "supervised"):
+        r = p.out / "stages" / f"{n}_result.json"
+        if r.exists() and read_json(r).get("measurements") != measurements:
+            flow.retire(p.out, n)
     audit = data.Audit()
     d, cfg, saved = original_data(p, data.input_hashes(p.pilot, p.ripples), audit)
     if audit.failed:
@@ -133,10 +143,10 @@ def evaluate(p):
                                                        segments=np.array(raw["segments"]), tokens=raw["tokens"], T=raw["T"], Tdiag=raw["Tdiag"], M=raw["M"], **full))
         rows = [{"segment": s, "tokens": int(raw["tokens"][n]), "block": f"{b // 2}.{'qv'[b % 2]}_proj", "mean_input_energy": raw["M"][0, n, b]} for n, s in enumerate(raw["segments"]) for b in range(d.F.shape[1])]
         write_csv(p.out / "panel_energies.csv", rows)
-        return {"adapters": len(d.ids), "floors": counted}, [f, p.out / "panel_energies.csv"]
+        return {"adapters": len(d.ids), "floors": counted, "measurements": measurements}, [f, p.out / "panel_energies.csv"]
 
     def made(prefix, result):
-        return result, sorted(f for f in p.out.glob(f"{prefix}_*") if f.is_file())
+        return result | {"measurements": measurements}, sorted(f for f in p.out.glob(f"{prefix}_*") if f.is_file())
 
     def classify(_):
         result, f_rows = supervised.run(d, cfg, p.own, measured, p.out)
@@ -154,7 +164,8 @@ def evaluate(p):
     files = sorted({f.name for f in p.out.iterdir() if f.is_file() and not f.name.startswith(".")} | {"e8_summary.md", "e8_summary.json", "run_manifest.json"})
     text = summary.markdown(p.own, audited, probes, prepared, extracted, clean, sup, sup["parity"], gpu, files)
     write_text(p.out / "e8_summary.md", text)
-    write_json(p.out / "e8_summary.json", undefined_to_none({"status": p.own["status"], "audit_passed": audited["passed"], "reading": summary.readings(p.own, clean, sup), "clean_only": clean,
+    write_json(p.out / "e8_summary.json", undefined_to_none({"status": p.own["status"], "audit_passed": audited["passed"], "reading": summary.readings(p.own, clean, sup), "reading_criteria": p.own["reading"],
+               "comparisons_of_F+U": summary.comparisons(p.own, sup), "clean_only": clean,
                "supervised": sup, "repeatability": index["repeatability"], "q_and_v_share_inputs": index["q_and_v_share_inputs"], "extraction": extracted, "gpu": gpu}))
     flow.unchanged(p)
     stages = ("prepare", "cache", "extract", "tables", "clean", "supervised")
@@ -179,8 +190,8 @@ def main():
     if x.command in ("budget", "reserve") and not (x.gpu_hours_left is not None and 0 < x.gpu_hours_left < float("inf")):
         a.error("pass --gpu-hours-left with the GPU hours that really remain")
     if x.command == "budget":
-        # 0 means that every measurement is finished and no GPU job is needed.
-        print(0 if (p.out / "stages" / "extract.json").exists() else budget.allowance(p, x.gpu_hours_left))
+        # 0 means that every measurement is finished for the present cache and no GPU job is needed.
+        print(0 if flow.measurements_current(p.out) else budget.allowance(p, x.gpu_hours_left))
         return
     os.umask(0o077)
     if x.command == "reserve":

@@ -5,13 +5,15 @@ import numpy as np
 import torch
 from ..common import digest, file_sha256, read_json, write_json
 from . import budget, cache, energy
-from .flow import atomic, completed, need, open_run, run_stage, size_gb, source
+from .flow import activations, atomic, completed, measurements_current, need, open_run, retire, run_stage, size_gb, source
 
 MEASURE_CODE = ("radar/e8/energy.py", "radar/e8/extract.py", "radar/features.py")
 
 
 def adapter_key(own, index, row):
-    return digest({"tensors": row["tensor_sha256"], "config": row["config_sha256"], "cache": index["key"], "code": source.code_hashes(MEASURE_CODE),
+    """What one measurement depends on, including the content of the cached activations and not only the settings that produced them."""
+    return digest({"tensors": row["tensor_sha256"], "config": row["config_sha256"], "cache": index["key"], "activations": activations(index),
+                   "code": source.code_hashes(MEASURE_CODE),
                    "check": [own["check_blocks"], own["tolerance"]["factor_check"]]})
 
 
@@ -47,7 +49,10 @@ def measure_all(p, prepared, index, key, record, deadline):
     record["cache_load_seconds"] = round(time.time() - start, 2)
     rows = prepared["adapters"]
     todo = [i for i in sorted(rows) if not finished(out, i, adapter_key(own, index, rows[i]))]
-    record |= {"adapters_already_done": len(rows) - len(todo), "adapters_done_now": 0}
+    record |= {"adapters_already_done": len(rows) - len(todo), "adapters_done_now": 0,
+               "measurements_not_reusable": sum((out / "adapters" / f"{i}.json").exists() for i in todo)}
+    if record["measurements_not_reusable"]:
+        print(f"{record['measurements_not_reusable']} earlier measurements do not belong to these activations or changed. They are computed again.", flush=True)
 
     def one(i, blocks):
         t = time.time()
@@ -90,13 +95,13 @@ def measure_all(p, prepared, index, key, record, deadline):
     record["measure_seconds"] = round(time.time() - start, 1)
     files = [out / "adapters" / f"{i}.{e}" for i in sorted(rows) for e in ("json", "npz")]
     worst = max(read_json(f)["factor_check"] for f in files[::2])
-    return {"adapters": len(rows), "largest_factor_check": worst, "segments": cache.segments(own), "tokens": [index["segments"][s]["tokens"] for s in cache.segments(own)]}, files
+    return {"adapters": len(rows), "largest_factor_check": worst, "activations": activations(index), "segments": cache.segments(own), "tokens": [index["segments"][s]["tokens"] for s in cache.segments(own)]}, files
 
 
 def run(p):
     started = float(os.environ.get("E8_JOB_START") or time.time())
     job, m, b = os.environ.get("SLURM_JOB_ID"), p.own["model"], p.own["budget"]
-    if completed(p.out, "extract") is not None:
+    if completed(p.out, "cache") is not None and completed(p.out, "extract") is not None and measurements_current(p.out):
         print("extract: already finished")
         return
     minutes = budget.granted(p, job)
@@ -116,6 +121,8 @@ def run(p):
             if m["device"] == "cuda":
                 torch.cuda.empty_cache()     # the base model is gone before the first adapter is read
                 record["vram_gb_after_release"] = round(torch.cuda.memory_allocated() / 1e9, 2)
+            if (p.out / "stages" / "extract.json").exists() and not measurements_current(p.out):
+                retire(p.out, "extract")     # the cache was built again with other activations
             deadline = started + 60 * minutes - b["stop_margin_seconds"]
             run_stage(p.out, "extract", lambda _: measure_all(p, prepared, index, key, record, deadline))
         finally:

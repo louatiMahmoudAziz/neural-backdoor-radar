@@ -1,5 +1,5 @@
 """Paths, the run key and resumable stages with verified output hashes."""
-import os
+import os, time
 from pathlib import Path
 from ..common import ROOT, digest, file_sha256, freeze, read_json, stage, write_json
 from ..diagnostics import __main__ as v1_cli, data
@@ -84,6 +84,27 @@ def need(out, name):
         raise SystemExit(f"The stage {name} is not finished. Submit again with slurm/submit_e8.sh." if not (out / "stages" / f"{name}.json").exists() else
                          f"Files of the finished stage {name} changed. Find out why. To run it again, move {out / 'stages' / name}.json away and submit again.")
     return r
+
+
+def activations(index):
+    """The cached activations themselves: the hash of every array, which array each projection uses, and the rows of each panel half."""
+    return digest({"arrays": index["sha256"], "layout": index["layout"], "segments": index["segments"]})
+
+
+def measurements_current(out):
+    """Light check without hashing: the finished measurements belong to the activations that the finished cache stage recorded."""
+    if not all((out / "stages" / f"{n}{e}.json").exists() for n in ("cache", "extract") for e in ("", "_result")):
+        return False
+    index, result = (read_json(out / "stages" / f"{n}_result.json") for n in ("cache", "extract"))
+    return result.get("activations") == activations(index)
+
+
+def retire(out, name):
+    """A finished stage that no longer fits its input runs again. Its old marker is kept under another name."""
+    marker = out / "stages" / f"{name}.json"
+    if marker.exists():
+        os.replace(marker, out / "stages" / f"{name}.superseded-{time.time_ns()}.json")
+        print(f"{name}: its input changed, so it runs again", flush=True)
 
 
 def atomic(path, write):

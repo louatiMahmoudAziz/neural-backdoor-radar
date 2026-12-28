@@ -1,5 +1,5 @@
 """Ordinary activations of the trusted base: the real inputs of q_proj and v_proj at the sampled tokens. No adapter is involved."""
-import time
+import hashlib, io, time
 import numpy as np
 import torch
 from ..common import digest, file_sha256, read_json, write_json
@@ -17,6 +17,14 @@ def cache_key(own, base, tokens_sha256):
     """Everything that shapes an activation: base and tokenizer files, probes, positions, precision and code."""
     return digest({"base": base, "tokens": tokens_sha256, "model": {k: own["model"][k] for k in ("layers", "hidden", "dtype", "batch_size")},
                    "code": source.code_hashes(("radar/e8/cache.py",)), "torch": torch.__version__})
+
+
+def read_array(folder, name, index):
+    """The bytes that are used are the ones that are hashed."""
+    raw = (folder / name).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != index["sha256"][name]:
+        raise SystemExit(f"The cached activations in {folder / name} changed")
+    return np.load(io.BytesIO(raw))
 
 
 def load_model(p, base):
@@ -152,7 +160,7 @@ def load(p, base, tokens_sha256):
         for name in PROJECTIONS:
             names = tuple(index["layout"][f"{panel}|{l}|{name}"] for panel in own["probes"]["panels"])
             if names not in memory:
-                memory[names] = torch.from_numpy(np.concatenate([np.load(folder / f) for f in names])).to(own["model"]["device"])
+                memory[names] = torch.from_numpy(np.concatenate([read_array(folder, f, index) for f in names])).to(own["model"]["device"])
             H[l, name] = memory[names]
     spans, start = [], 0
     for s in segments(own):
